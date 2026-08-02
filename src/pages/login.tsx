@@ -117,6 +117,15 @@ export default function LoginPage() {
                   </button>
                 </div>
 
+                <div className="flex justify-end -mt-2">
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-medium text-privium-400 hover:text-privium-300 transition-colors"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+
                 <Button type="submit" className="w-full" disabled={isLoading}>
                   {isLoading ? (
                     <span className="flex items-center gap-2">

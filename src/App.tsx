@@ -11,6 +11,8 @@ import { useNavigate } from 'react-router-dom';
 const LandingPage = lazy(() => import('./pages/landing'));
 const LoginPage = lazy(() => import('./pages/login'));
 const SignupPage = lazy(() => import('./pages/signup'));
+const ForgotPasswordPage = lazy(() => import('./pages/forgot-password'));
+const UpdatePasswordPage = lazy(() => import('./pages/update-password'));
 const DashboardPage = lazy(() => import('./pages/dashboard'));
 const TreasuryPage = lazy(() => import('./pages/treasury'));
 const PayrollPage = lazy(() => import('./pages/payroll'));
@@ -126,6 +128,15 @@ export default function App() {
                   </GuestRoute>
                 }
               />
+              <Route
+                path="/forgot-password"
+                element={
+                  <GuestRoute>
+                    <ForgotPasswordPage />
+                  </GuestRoute>
+                }
+              />
+              <Route path="/update-password" element={<UpdatePasswordPage />} />
 
               {/* Protected routes */}
               <Route
