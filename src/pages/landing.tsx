@@ -1,8 +1,29 @@
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/button';
-import { ArrowRight, Shield, Zap, Globe, ChevronRight, Sparkles } from 'lucide-react';
+import {
+  ArrowRight,
+  Shield,
+  Zap,
+  Globe,
+  ChevronRight,
+  Sparkles,
+  Wallet,
+  Bot,
+  Users,
+  FileSearch,
+  CheckCircle2,
+  ExternalLink,
+  CircleDot,
+  Clock,
+  ArrowUpRight,
+  Coins,
+  ChevronDown,
+  DollarSign,
+  TrendingUp,
+  Landmark,
+} from 'lucide-react';
 import { useAuth } from '../providers/auth-provider';
-import { useEffect } from 'react';
 
 export default function LandingPage() {
   const { user } = useAuth();
@@ -32,6 +53,7 @@ export default function LandingPage() {
           </div>
           <nav className="hidden items-center gap-8 md:flex">
             <button onClick={() => scrollTo('features')} className="text-sm text-surface-400 hover:text-surface-100 transition-colors">Features</button>
+            <button onClick={() => scrollTo('demo')} className="text-sm text-surface-400 hover:text-surface-100 transition-colors">Demo</button>
             <button onClick={() => scrollTo('security')} className="text-sm text-surface-400 hover:text-surface-100 transition-colors">Security</button>
           </nav>
           <div className="flex items-center gap-3">
@@ -199,6 +221,40 @@ export default function LandingPage() {
                 <p className="mt-2 text-sm text-surface-400 leading-relaxed">{feature.description}</p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive Demo Section */}
+      <section id="demo" className="relative border-t border-surface-800/50 px-4 py-24 sm:px-6 lg:px-8">
+        {/* Subtle background glow */}
+        <div className="pointer-events-none absolute inset-0">
+          <div className="absolute left-1/3 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-privium-500/5 blur-[100px]" />
+        </div>
+
+        <div className="mx-auto max-w-6xl relative">
+          {/* Section Header */}
+          <div className="text-center mb-14">
+            <div className="inline-flex items-center gap-2 rounded-full border border-privium-500/20 bg-privium-500/10 px-4 py-1.5 text-xs font-medium text-privium-400 mb-4">
+              <Sparkles className="h-3.5 w-3.5" />
+              Interactive Demo
+            </div>
+            <h2 className="text-3xl font-bold sm:text-4xl">
+              <span className="bg-gradient-to-r from-surface-100 to-surface-300 bg-clip-text text-transparent">
+                Experience PRIVIUM in Action
+              </span>
+            </h2>
+            <p className="mt-4 text-lg text-surface-400 max-w-2xl mx-auto">
+              Explore how PRIVIUM simplifies enterprise treasury, automated payroll, and AI-assisted execution on Avalanche.
+            </p>
+          </div>
+
+          {/* Tab Bar — horizontal scroll on mobile */}
+          <DemoTabBar />
+
+          {/* Tab Content */}
+          <div className="mt-8">
+            <DemoTabContent />
           </div>
         </div>
       </section>
