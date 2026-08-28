@@ -138,6 +138,45 @@ export type Database = {
           },
         ]
       }
+      deed_purchases: {
+        Row: {
+          created_at: string
+          deed_address: string
+          id: string
+          kes_amount: number
+          property_id: string
+          shares: number
+          symbol: string
+          tx_hash: string
+          user_id: string
+          wallet_address: string
+        }
+        Insert: {
+          created_at?: string
+          deed_address: string
+          id?: string
+          kes_amount: number
+          property_id: string
+          shares: number
+          symbol: string
+          tx_hash: string
+          user_id: string
+          wallet_address: string
+        }
+        Update: {
+          created_at?: string
+          deed_address?: string
+          id?: string
+          kes_amount?: number
+          property_id?: string
+          shares?: number
+          symbol?: string
+          tx_hash?: string
+          user_id?: string
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       invitations: {
         Row: {
           created_at: string

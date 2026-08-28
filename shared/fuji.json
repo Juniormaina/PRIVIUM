@@ -1,0 +1,13 @@
+{
+  "name": "Avalanche Fuji C-Chain",
+  "chainId": 43113,
+  "chainIdHex": "0xa869",
+  "rpcUrl": "https://api.avax-test.network/ext/bc/C/rpc",
+  "explorerUrl": "https://testnet.snowtrace.io",
+  "faucetUrl": "https://core.app/tools/faucet/",
+  "nativeCurrency": {
+    "name": "AVAX",
+    "symbol": "AVAX",
+    "decimals": 18
+  }
+}

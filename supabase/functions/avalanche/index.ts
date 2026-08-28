@@ -4,7 +4,7 @@ import { ethers } from "npm:ethers@6.13.5";
 
 // ──────────────── Config ────────────────
 const FUJI_RPC_URL = "https://api.avax-test.network/ext/bc/C/rpc";
-const CHAIN_ID = 43113; // Avalanche Fuji testnet
+const CHAIN_ID = 43113; // Avalanche Fuji C-Chain — keep in sync with shared/fuji.json
 
 // ──────────────── Interfaces ────────────────
 interface DeployDeedArgs {

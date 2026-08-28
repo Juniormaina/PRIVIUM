@@ -1,69 +1,108 @@
 import os
 import sys
 import json
+from datetime import datetime, timezone
 from web3 import Web3
 from dotenv import load_dotenv
 
-# Load environment variables
 load_dotenv()
 
-# ──────────────── Paths ────────────────
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARTIFACTS_DIR = os.path.join(BASE_DIR, "supabase", "functions", "avalanche", "contracts")
 PUBLIC_ADDRESSES = os.path.join(BASE_DIR, "public", "addresses.json")
 SRC_ADDRESSES = os.path.join(BASE_DIR, "src", "lib", "addresses.json")
+FUJI_CONFIG_FILE = os.path.join(BASE_DIR, "shared", "fuji.json")
+DEPLOYMENT_RECORD = os.path.join(BASE_DIR, "public", "deployments", "fuji.json")
 
-# ──────────────── Config ────────────────
-FUJI_RPC_URL = "https://api.avax-test.network/ext/bc/C/rpc"
+def load_fuji_config():
+    defaults = {
+        "chainId": 43113,
+        "rpcUrl": "https://api.avax-test.network/ext/bc/C/rpc",
+        "explorerUrl": "https://testnet.snowtrace.io",
+        "name": "Avalanche Fuji C-Chain",
+        "faucetUrl": "https://core.app/tools/faucet/",
+    }
+    if os.path.exists(FUJI_CONFIG_FILE):
+        with open(FUJI_CONFIG_FILE, "r") as f:
+            defaults.update(json.load(f))
+    return defaults
+
+FUJI = load_fuji_config()
+FUJI_RPC_URL = FUJI["rpcUrl"]
+FUJI_CHAIN_ID = int(FUJI["chainId"])
+EXPLORER = FUJI.get("explorerUrl", "https://testnet.snowtrace.io")
+
 PRIVATE_KEY = os.getenv("AVALANCHE_CHAIN_PRIVATE_KEY")
 
-def generate_mock_addresses():
-    mock_addresses = {
-        "MockUSDC": Web3.to_checksum_address("0x5425890298aed601295a3802fa65be015090aa53"),
-        "OnChainDeedLog_Malindi": Web3.to_checksum_address("0x89205A3A3b2A69De6Dbf7f01ED13B2108B2c43e7"),
-        "OnChainDeedLog_Watamu": Web3.to_checksum_address("0x4b7f01ED13B2108B2c43e75425890298aed60122"),
-        "AgenticMilestoneEscrow": Web3.to_checksum_address("0x1a8c88f7c8c3D6B9A1d9988f7C8b3D6B9A12108B")
-    }
-    
-    # Generate a new random account for the user's convenience
-    w3_temp = Web3()
-    new_acc = w3_temp.eth.account.create()
-    
-    print("[!] AVALANCHE_CHAIN_PRIVATE_KEY environment variable is not set.")
-    print("[*] BlockAcre is running in SIMULATION MODE.")
-    print(f"[+] Generated new developer/agent wallet for you: {new_acc.address}")
-    print(f"[+] Private Key: {new_acc.key.hex()}")
-    print("[*] To run on-chain: set AVALANCHE_CHAIN_PRIVATE_KEY in your environment and run this script again.")
-    print("[*] Fund your wallet using the Avalanche Fuji Faucet: https://core.app/tools/faucet/")
-    
-    # Save mock addresses
+PLACEHOLDER_ADDRESSES = {
+    "MockUSDC": "0x00000000000000000000000000000000000A5cdc",
+    "OnChainDeedLog_Malindi": "0x00000000000000000000000000000000000ba001",
+    "OnChainDeedLog_MalindiCove": "0x00000000000000000000000000000000000ba001",
+    "OnChainDeedLog_WatamuVilla": "0x00000000000000000000000000000000000ba002",
+    "OnChainDeedLog_MalindiComm": "0x00000000000000000000000000000000000ba003",
+    "OnChainDeedLog_Watamu": "0x00000000000000000000000000000000000ba004",
+    "OnChainDeedLog_WatamuHeights": "0x00000000000000000000000000000000000ba004",
+    "AgenticMilestoneEscrow": "0x00000000000000000000000000000000000e5c01",
+}
+
+def write_addresses(addresses):
     for path in [PUBLIC_ADDRESSES, SRC_ADDRESSES]:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w") as f:
-            json.dump(mock_addresses, f, indent=2)
-        print(f"[+] Saved mock addresses to {path}")
+            json.dump(addresses, f, indent=2)
+        print(f"[+] Saved addresses to {path}")
+
+def write_deployment_record(payload):
+    os.makedirs(os.path.dirname(DEPLOYMENT_RECORD), exist_ok=True)
+    with open(DEPLOYMENT_RECORD, "w") as f:
+        json.dump(payload, f, indent=2)
+    print(f"[+] Saved deployment record to {DEPLOYMENT_RECORD}")
+
+def generate_mock_addresses():
+    print("[!] AVALANCHE_CHAIN_PRIVATE_KEY environment variable is not set.")
+    print("[*] BlockAcre is running in SIMULATION MODE (no Fuji bytecode).")
+    w3_temp = Web3()
+    new_acc = w3_temp.eth.account.create()
+    print(f"[+] Generated wallet: {new_acc.address}")
+    print(f"[+] Private Key: {new_acc.key.hex()}")
+    print("[*] To run on-chain: set AVALANCHE_CHAIN_PRIVATE_KEY, fund via the Fuji faucet, run this script again.")
+    print(f"[*] Faucet: {FUJI.get('faucetUrl')}")
+
+    write_addresses(PLACEHOLDER_ADDRESSES)
+    write_deployment_record({
+        "live": False,
+        "chainId": FUJI_CHAIN_ID,
+        "network": FUJI.get("name"),
+        "explorerUrl": EXPLORER,
+        "note": "Placeholder addresses. Set AVALANCHE_CHAIN_PRIVATE_KEY and redeploy.",
+        "contracts": {},
+    })
     print("[+] Simulation setup completed successfully!")
     sys.exit(0)
 
 if not PRIVATE_KEY:
     generate_mock_addresses()
 
-# Connect to Fuji C-Chain
 w3 = Web3(Web3.HTTPProvider(FUJI_RPC_URL))
 if not w3.is_connected():
-    print("[Error] Failed to connect to Avalanche RPC node.")
+    print("[Error] Failed to connect to Avalanche Fuji RPC node.")
     sys.exit(1)
 
-# Setup Deployer Account
+chain_id = w3.eth.chain_id
+if chain_id != FUJI_CHAIN_ID:
+    print(f"[Error] Connected to chain {chain_id}, expected Fuji {FUJI_CHAIN_ID}.")
+    sys.exit(1)
+
 deployer_account = w3.eth.account.from_key(PRIVATE_KEY)
 deployer_address = deployer_account.address
 print(f"[*] Deploying from account: {deployer_address}")
 print(f"[+] Balance: {w3.from_wei(w3.eth.get_balance(deployer_address), 'ether')} AVAX")
+print(f"[*] Network: {FUJI.get('name')} ({chain_id})")
 
 def load_artifact(name):
     path = os.path.join(ARTIFACTS_DIR, f"{name}.json")
     if not os.path.exists(path):
-        print(f"[Error] Compiled contract artifact '{name}' not found at {path}. Run npm run compile or node scripts/compile.cjs first.")
+        print(f"[Error] Compiled contract artifact '{name}' not found at {path}. Run node scripts/compile.cjs first.")
         sys.exit(1)
     with open(path, "r") as f:
         return json.load(f)
@@ -73,96 +112,99 @@ def deploy_contract(name, *args):
     artifact = load_artifact(name)
     abi = artifact["abi"]
     bytecode = artifact["bytecode"]
-    
+
     contract = w3.eth.contract(abi=abi, bytecode=bytecode)
-    
-    # Build transaction
+
     nonce = w3.eth.get_transaction_count(deployer_address)
     gas_price = w3.eth.gas_price
-    
-    # Estimate gas
+
     tx_data = contract.constructor(*args).build_transaction({
         'from': deployer_address,
         'nonce': nonce,
-        'gasPrice': gas_price
+        'gasPrice': gas_price,
+        'chainId': chain_id,
     })
-    
+
     try:
         gas_estimate = w3.eth.estimate_gas(tx_data)
-        tx_data['gas'] = int(gas_estimate * 1.2) # Add 20% buffer
+        tx_data['gas'] = int(gas_estimate * 1.2)
     except Exception as e:
         print(f"[!] Gas estimation failed: {e}. Using default 3,000,000 gas.")
         tx_data['gas'] = 3000000
 
-    # Sign transaction
     signed_tx = w3.eth.account.sign_transaction(tx_data, PRIVATE_KEY)
-    
-    # Send transaction
-    tx_hash = w3.eth.send_raw_transaction(signed_tx.rawTransaction)
+    raw = getattr(signed_tx, "raw_transaction", getattr(signed_tx, "rawTransaction", None))
+    tx_hash = w3.eth.send_raw_transaction(raw)
     print(f"[*] Broadcasted transaction. Hash: {tx_hash.hex()}")
-    
-    # Wait for receipt
+    print(f"    {EXPLORER}/tx/{tx_hash.hex()}")
+
     receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=180)
     contract_address = receipt.contractAddress
     print(f"[+] Deployed {name} to: {contract_address}")
-    return contract_address
+    print(f"    {EXPLORER}/address/{contract_address}")
+    return contract_address, tx_hash.hex(), receipt.blockNumber
 
 def main():
     addresses = {}
-    
-    # 1. Deploy MockUSDC (Stablecoin)
-    usdc_address = deploy_contract("MockUSDC")
+    txs = {}
+
+    usdc_address, usdc_tx, usdc_block = deploy_contract("MockUSDC")
     addresses["MockUSDC"] = usdc_address
-    
-    # 2. Deploy OnChainDeedLog for Malindi Cove (BA-MAL)
-    # constructor params: name, symbol, location, propertyValue, annualYield, deedHash
-    malindi_address = deploy_contract(
-        "OnChainDeedLog",
-        "Malindi Cove Deed",
-        "BA-MAL",
-        "Malindi",
-        150000, # $150,000
-        14,     # 14% yield
-        "ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u"
-    )
-    addresses["OnChainDeedLog_Malindi"] = malindi_address
-    
-    # 3. Deploy OnChainDeedLog for Watamu Heights (BA-WAT)
-    watamu_address = deploy_contract(
-        "OnChainDeedLog",
-        "Watamu Heights Deed",
-        "BA-WAT",
-        "Watamu",
-        250000, # $250,000
-        16,     # 16% yield
-        "ipfs://QmY4b2vP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5a"
-    )
-    addresses["OnChainDeedLog_Watamu"] = watamu_address
-    
-    # 4. Deploy AgenticMilestoneEscrow
-    # For hackathon demonstration, we configure:
-    # Stablecoin: USDC
-    # Developer address: deployer_address (or mock developer wallet)
-    # Agent address: deployer_address (so the auditor agent running with deployer key is verified)
-    agent_address = deployer_address # AI agent wallet
-    developer_address = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" # Example Developer wallet (Vitalik's address or a random wallet)
-    
-    escrow_address = deploy_contract(
+    txs["MockUSDC"] = {"txHash": usdc_tx, "block": usdc_block, "address": usdc_address}
+
+    deeds = [
+        ("OnChainDeedLog_MalindiCove", "Malindi Cove Deed", "BA-MAL-COVE", "Malindi, Kilifi County", 150000, 14, "ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u"),
+        ("OnChainDeedLog_WatamuVilla", "Watamu Villa Deed", "BA-WAT-VILLA", "Watamu, Kilifi County", 350000, 16, "ipfs://QmWatamuVillaDeedHash0000000000000000000001"),
+        ("OnChainDeedLog_MalindiComm", "Malindi Commercial Deed", "BA-MAL-COMM", "Malindi CBD, Kilifi County", 200000, 12, "ipfs://QmMalindiCommDeedHash0000000000000000000001"),
+        ("OnChainDeedLog_WatamuHeights", "Watamu Heights Deed", "BA-WAT-HGT", "Watamu, Kilifi County", 250000, 16, "ipfs://QmY4b2vP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5a"),
+    ]
+
+    for key, name, symbol, location, value, yield_pct, deed_hash in deeds:
+        addr, txh, block = deploy_contract(
+            "OnChainDeedLog",
+            name,
+            symbol,
+            location,
+            value,
+            yield_pct,
+            deed_hash,
+        )
+        addresses[key] = addr
+        txs[key] = {"txHash": txh, "block": block, "address": addr}
+
+    addresses["OnChainDeedLog_Malindi"] = addresses["OnChainDeedLog_MalindiCove"]
+    addresses["OnChainDeedLog_Watamu"] = addresses["OnChainDeedLog_WatamuHeights"]
+
+    agent_key = os.getenv("AGENT_PRIVATE_KEY") or PRIVATE_KEY
+    agent_address = w3.eth.account.from_key(agent_key).address
+    developer_address = os.getenv("DEVELOPER_ADDRESS") or deployer_address
+
+    escrow_address, escrow_tx, escrow_block = deploy_contract(
         "AgenticMilestoneEscrow",
         usdc_address,
         developer_address,
-        agent_address
+        agent_address,
     )
     addresses["AgenticMilestoneEscrow"] = escrow_address
-    
-    # Save addresses to JSON files
-    for path in [PUBLIC_ADDRESSES, SRC_ADDRESSES]:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w") as f:
-            json.dump(addresses, f, indent=2)
-        print(f"[+] Saved addresses to {path}")
-        
-    print("\n[+] Deployment completed successfully!")
+    txs["AgenticMilestoneEscrow"] = {"txHash": escrow_tx, "block": escrow_block, "address": escrow_address}
+
+    write_addresses(addresses)
+    write_deployment_record({
+        "live": True,
+        "chainId": FUJI_CHAIN_ID,
+        "network": FUJI.get("name"),
+        "rpcUrl": FUJI_RPC_URL,
+        "explorerUrl": EXPLORER,
+        "deployedAt": datetime.now(timezone.utc).isoformat(),
+        "deployer": deployer_address,
+        "developer": developer_address,
+        "agent": agent_address,
+        "contracts": txs,
+    })
+
+    print("\n[+] Fuji deployment completed successfully!")
+    print(f"[*] Agent (releaseMilestone): {agent_address}")
+    print(f"[*] Developer: {developer_address}")
 
 if __name__ == "__main__":
     main()

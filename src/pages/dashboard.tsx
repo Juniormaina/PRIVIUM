@@ -1,21 +1,30 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { formatUnits } from 'ethers';
+import { toast } from 'sonner';
 import { useAuth } from '../providers/auth-provider';
 import { AppShell } from '../components/layout/app-shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
-import { Skeleton } from '../components/ui/skeleton';
-import { BrowserProvider, Contract, formatUnits, parseUnits } from 'ethers';
-import { ON_CHAIN_DEED_LOG_ABI, AGENTIC_MILESTONE_ESCROW_ABI, ERC20_ABI } from '../lib/abis';
-import { PROPERTY_DATA } from '../lib/properties';
+import { mintDeed } from '../lib/avalanche';
 import {
-  Building2,
+  FUJI,
+  addressExplorerUrl,
+  connectFujiWallet,
+  getFujiRpcProvider,
+  isFakeTxHash,
+  shortAddress,
+  txExplorerUrl,
+} from '../lib/fuji';
+import { recordDeedPurchase } from '../lib/holdings';
+import { PROPERTY_DATA, PROPERTIES_LIST } from '../lib/properties';
+import { emptyBalances, readDeedBalances, readEscrow, useFujiLive, type EscrowSnapshot } from '../hooks/use-fuji';
+import addresses from '../lib/addresses.json';
+import {
   TrendingUp,
   Wallet,
-  Coins,
-  Send,
   Loader2,
-  ArrowUpRight,
   ShieldCheck,
   CheckCircle,
   FileText,
@@ -23,492 +32,404 @@ import {
   Smartphone,
   Check,
   Play,
-  RotateCcw
+  RotateCcw,
+  ExternalLink,
 } from 'lucide-react';
 
-// ──────────────── Constants & Metadata ────────────────
-const KES_TO_USD = 0.0077; // 1 KES = 0.0077 USD (approx)
+const KES_TO_USD = 0.0077;
+const ESCROW_FEE_BPS = 300; // 3% taken on each releaseMilestone
 
 interface AgentLog {
   timestamp: string;
   type: string;
   status: string;
   message: string;
-  details: {
+  details?: {
     contract_address?: string;
     amount_usdc?: string;
     proof_hash?: string;
     tx_hash?: string;
     source?: string;
     snippet?: string;
+    milestone_id?: string;
+    inspector?: string;
+    certified?: boolean;
   };
 }
 
+function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export default function DashboardPage() {
-  const { session } = useAuth();
+  const { session, user } = useAuth();
+  const escrowAddress = addresses.AgenticMilestoneEscrow;
+  const { live, rpcOk, checking, refresh: refreshLive } = useFujiLive(escrowAddress);
+
   const [walletConnected, setWalletConnected] = useState(false);
   const [userAddress, setUserAddress] = useState('');
+  const [wrongNetwork, setWrongNetwork] = useState(false);
   const [avaxBalance, setAvaxBalance] = useState('0.00');
-  const [tokenBalances, setTokenBalances] = useState<Record<string, string>>({
-    'BA-MAL': '0.00',
-    'BA-WAT': '0.00',
-    'USDC': '0.00'
-  });
-  
-  // M-Pesa Form State
+  const [tokenBalances, setTokenBalances] = useState<Record<string, string>>(emptyBalances);
+
   const [selectedProperty, setSelectedProperty] = useState<keyof typeof PROPERTY_DATA>('malindi');
   const [phoneNumber, setPhoneNumber] = useState('0712345678');
   const [kesAmount, setKesAmount] = useState('5000');
-  
-  // Payment Simulation states
   const [paymentStep, setPaymentStep] = useState<'idle' | 'sending_stk' | 'waiting_pin' | 'minting' | 'success' | 'error'>('idle');
+  const [paymentError, setPaymentError] = useState('');
   const [stkTxHash, setStkTxHash] = useState('');
   const [mintedAmount, setMintedAmount] = useState('0');
 
-  // Escrow milestone states
-  const [escrowDeposited, setEscrowDeposited] = useState('25000.00'); // Mock default USDC
-  const [escrowReleased, setEscrowReleased] = useState('0.00');
+  const [escrow, setEscrow] = useState<EscrowSnapshot | null>(null);
   const [escrowStatus, setEscrowStatus] = useState<'locked' | 'releasing' | 'released'>('locked');
   const [releaseTxHash, setReleaseTxHash] = useState('');
   const [releaseProof, setReleaseProof] = useState('');
-
-  // Agent logs state
   const [agentLogs, setAgentLogs] = useState<AgentLog[]>([]);
   const [isAuditing, setIsAuditing] = useState(false);
 
-  // Load balances from local storage to persist mock deposits in simulation mode
-  useEffect(() => {
-    const savedBal = localStorage.getItem('blockacre_balances');
-    if (savedBal) {
+  const refreshChain = useCallback(async (wallet?: string) => {
+    const addr = wallet ?? userAddress;
+    if (addr) {
       try {
-        setTokenBalances(JSON.parse(savedBal));
-      } catch (e) {
-        console.error("Failed to parse balances:", e);
+        const provider = getFujiRpcProvider();
+        const bal = await provider.getBalance(addr);
+        setAvaxBalance(Number(formatUnits(bal, 18)).toFixed(4));
+        setTokenBalances(await readDeedBalances(addr));
+      } catch {
+        /* RPC unavailable */
       }
     }
-  }, []);
+    try {
+      const snap = await readEscrow(escrowAddress);
+      setEscrow(snap);
+      if (snap && Number(snap.released) > 0) {
+        setEscrowStatus('released');
+      }
+    } catch {
+      setEscrow(null);
+    }
+  }, [escrowAddress, userAddress]);
 
-  // Fetch Agent Logs from public/agent_logs.json
   const fetchAgentLogs = useCallback(async () => {
     try {
-      const res = await fetch('/agent_logs.json');
-      if (res.ok) {
-        const data = await res.json();
-        setAgentLogs(data);
-        
-        // Update escrow UI state if a successful release was logged
-        const successLog = data.find((l: AgentLog) => l.type === 'TX_SUCCESS' || l.type === 'TX_DEMO_SUCCESS');
-        if (successLog) {
-          setEscrowStatus('released');
-          setEscrowReleased('15000.00');
-          setReleaseTxHash(successLog.details?.tx_hash || '');
-          setReleaseProof(successLog.details?.proof_hash || '');
-        }
+      const res = await fetch('/agent_logs.json', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as AgentLog[];
+      const newestFirst = [...data].reverse();
+      setAgentLogs(newestFirst);
+
+      const successLog = [...data].reverse().find(
+        (l) => l.type === 'TX_SUCCESS' && !isFakeTxHash(l.details?.tx_hash),
+      );
+      if (successLog?.details?.tx_hash) {
+        setEscrowStatus('released');
+        setReleaseTxHash(successLog.details.tx_hash);
+        setReleaseProof(successLog.details.proof_hash || '');
       }
-    } catch (e) {
-      console.log('No agent logs available yet.', e);
+    } catch {
+      /* no logs yet */
     }
   }, []);
 
   useEffect(() => {
-    fetchAgentLogs();
-    const interval = setInterval(fetchAgentLogs, 3000);
+    void fetchAgentLogs();
+    const interval = setInterval(() => void fetchAgentLogs(), 3000);
     return () => clearInterval(interval);
   }, [fetchAgentLogs]);
 
-  // Connect Web3 Wallet
+  useEffect(() => {
+    void refreshChain();
+  }, [refreshChain, live]);
+
   const handleConnectWallet = async () => {
-    if (!window.ethereum) {
-      alert("No Ethereum wallet found. Please install Avalanche Core Wallet or MetaMask.");
-      return;
-    }
     try {
-      const provider = new BrowserProvider(window.ethereum);
-      const accounts = await provider.send("eth_requestAccounts", []);
-      setUserAddress(accounts[0]);
+      setWrongNetwork(false);
+      const { provider, address } = await connectFujiWallet();
+      setUserAddress(address);
       setWalletConnected(true);
-      
-      const balance = await provider.getBalance(accounts[0]);
+      const balance = await provider.getBalance(address);
       setAvaxBalance(Number(formatUnits(balance, 18)).toFixed(4));
-      
-      // Attempt to load real token balances on Fuji if they exist
-      try {
-        const malindiContract = new Contract(PROPERTY_DATA.malindi.address, ON_CHAIN_DEED_LOG_ABI, provider);
-        const watamuContract = new Contract(PROPERTY_DATA.watamu.address, ON_CHAIN_DEED_LOG_ABI, provider);
-        
-        const [balMal, balWat] = await Promise.all([
-          malindiContract.balanceOf(accounts[0]),
-          watamuContract.balanceOf(accounts[0])
-        ]);
-        
-        const newBal = {
-          'BA-MAL': Number(formatUnits(balMal, 18)).toFixed(2),
-          'BA-WAT': Number(formatUnits(balWat, 18)).toFixed(2),
-          'USDC': tokenBalances.USDC // keep USDC mock
-        };
-        setTokenBalances(newBal);
-        localStorage.setItem('blockacre_balances', JSON.stringify(newBal));
-      } catch (e) {
-        console.log("Could not load on-chain balances, using simulation storage", e);
-      }
+      await refreshChain(address);
+      toast.success('Connected on Avalanche Fuji');
     } catch (e) {
-      console.error(e);
-      alert("Failed to connect wallet.");
+      const message = e instanceof Error ? e.message : 'Failed to connect wallet.';
+      setWrongNetwork(message.toLowerCase().includes('fuji') || message.toLowerCase().includes('chain'));
+      toast.error(message);
     }
   };
 
-  // Simulate M-Pesa STK Push and Token Minting
   const handleMpesaDeposit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!walletConnected) {
-      alert("Please connect your Avalanche Core Wallet first to receive deed tokens!");
+      toast.error('Connect a Fuji wallet first.');
       return;
     }
-    
     const amountKes = parseFloat(kesAmount);
-    if (isNaN(amountKes) || amountKes <= 0) {
-      alert("Please enter a valid deposit amount.");
+    if (Number.isNaN(amountKes) || amountKes <= 0) {
+      toast.error('Enter a valid KES amount.');
       return;
     }
-    
-    const min = PROPERTY_DATA[selectedProperty].minDeposit;
-    if (amountKes < min) {
-      alert(`Minimum deposit for this property is KES ${min.toLocaleString()}`);
+    const property = PROPERTY_DATA[selectedProperty];
+    if (amountKes < property.minDeposit) {
+      toast.error(`Minimum deposit is KES ${property.minDeposit.toLocaleString()}`);
+      return;
+    }
+    if (!session?.access_token) {
+      toast.error('Sign in is required to mint on Fuji.');
+      return;
+    }
+    if (!live) {
+      toast.error('Fuji contracts are not live. Deploy with AVALANCHE_CHAIN_PRIVATE_KEY, then mint.');
       return;
     }
 
     const usdEquivalent = amountKes * KES_TO_USD;
     setMintedAmount(usdEquivalent.toFixed(2));
-    
-    // Start simulation steps
+    setPaymentError('');
     setPaymentStep('sending_stk');
-    
-    // Step 1: Send STK Push request
-    setTimeout(() => {
+
+    try {
+      await delay(1600);
       setPaymentStep('waiting_pin');
-      
-      // Step 2: User enters PIN on mobile
-      setTimeout(async () => {
-        setPaymentStep('minting');
-        
-        try {
-          // Send request to Supabase Edge function if available and configured
-          const tokenAddress = PROPERTY_DATA[selectedProperty].address;
-          const functionUrl = `${import.meta.env.VITE_SUPABASE_URL || 'https://mfxkgqrwwyvpdjvdtuwj.supabase.co'}/functions/v1/avalanche`;
-          
-          let txHash = '0x' + Array.from({length:64}, () => Math.floor(Math.random()*16).toString(16)).join('');
-          
-          if (session?.access_token) {
-            try {
-              const response = await fetch(functionUrl, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Authorization': `Bearer ${session.access_token}`
-                },
-                body: JSON.stringify({
-                  action: 'mint-deed',
-                  deedAddress: tokenAddress,
-                  to: userAddress,
-                  amount: usdEquivalent.toFixed(2)
-                })
-              });
-              if (response.ok) {
-                const result = await response.json();
-                if (result.success) {
-                  txHash = result.txHash;
-                }
-              }
-            } catch (err) {
-              console.log("Edge function error, using mock minting transaction hash", err);
-            }
-          }
-          
-          setStkTxHash(txHash);
-          
-          // Update balances
-          const symbol = PROPERTY_DATA[selectedProperty].symbol;
-          const currentBal = parseFloat(tokenBalances[symbol]);
-          const newBal = {
-            ...tokenBalances,
-            [symbol]: (currentBal + usdEquivalent).toFixed(2)
-          };
-          setTokenBalances(newBal);
-          localStorage.setItem('blockacre_balances', JSON.stringify(newBal));
-          
-          setPaymentStep('success');
-          
-          // Log simulated payment event to the agent log as context
-          appendMockAgentLog(
-            "PAYMENT_RECEIVED",
-            `M-Pesa payment of KES ${amountKes.toLocaleString()} successfully settled. Minted ${usdEquivalent.toFixed(2)} ${symbol} fractional deeds to wallet ${userAddress.substring(0, 8)}...`,
-            "SUCCESS",
-            { tx_hash: txHash, amount_usdc: usdEquivalent.toFixed(2) }
-          );
-        } catch (e) {
-          console.error(e);
-          setPaymentStep('error');
-        }
-      }, 3000);
-    }, 2000);
-  };
+      await delay(1800);
+      setPaymentStep('minting');
 
-  // Helper to trigger simulated agent run directly in the browser (for demonstration)
-  const handleTriggerSimulatedAudit = () => {
-    if (isAuditing) return;
-    setIsAuditing(true);
-    setEscrowStatus('releasing');
-    
-    appendMockAgentLog(
-      "AUDIT_START",
-      "Autonomous Escrow Auditor Agent triggered. Connecting to Chroma Vector DB...",
-      "START"
-    );
-    
-    setTimeout(() => {
-      appendMockAgentLog(
-        "INGEST",
-        "Ingesting structural engineer construction milestone report: 'malindi_cove_progress_report.txt'...",
-        "INFO"
+      const result = await mintDeed(
+        session.access_token,
+        property.address,
+        userAddress,
+        usdEquivalent.toFixed(2),
       );
-      
-      setTimeout(() => {
-        appendMockAgentLog(
-          "QUERY",
-          "Searching Vector DB with query: 'Is Milestone 1 (Foundation work) 100% complete and certified?'",
-          "INFO"
-        );
-        
-        setTimeout(() => {
-          appendMockAgentLog(
-            "RETRIEVAL",
-            "Retrieved matching chunk from 'malindi_cove_progress_report.txt' (Cosine Similarity: 0.94)",
-            "SUCCESS",
-            {
-              source: "malindi_cove_progress_report.txt",
-              snippet: "CONCLUSION: We hereby certify that Milestone 1 (Foundation and Structural Groundwork) is 100% complete and in full compliance... county inspectors visit approved..."
-            }
-          );
-          
-          setTimeout(() => {
-            const proofHash = "ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u";
-            appendMockAgentLog(
-              "AUDIT_DECISION",
-              "RAG Audit SUCCESS: Milestone verified as 100% complete. Structural cert and Kilifi County signoff validated. Generating proof hash.",
-              "SUCCESS",
-              { proof_hash: proofHash }
-            );
-            
-            setTimeout(() => {
-              const mockReleaseHash = "0x" + Array.from({length:64}, () => Math.floor(Math.random()*16).toString(16)).join('');
-              
-              appendMockAgentLog(
-                "TX_SUCCESS",
-                "Autonomous milestone funding release successfully unlocked on-chain! Released 15,000 USDC (fees: 1.5% tx, 1.0% mgmt, 0.5% escrow distributed).",
-                "SUCCESS",
-                {
-                  contract_address: addresses.AgenticMilestoneEscrow,
-                  amount_usdc: "15,000 USDC",
-                  proof_hash: proofHash,
-                  tx_hash: mockReleaseHash
-                }
-              );
-              
-              setEscrowStatus('released');
-              setEscrowReleased('15000.00');
-              setReleaseTxHash(mockReleaseHash);
-              setReleaseProof(proofHash);
-              setIsAuditing(false);
-            }, 3000);
-          }, 2000);
-        }, 2000);
-      }, 2000);
-    }, 2000);
+      if (!result.txHash || isFakeTxHash(result.txHash)) {
+        throw new Error('Mint did not return a Fuji transaction hash.');
+      }
+
+      setStkTxHash(result.txHash);
+      await recordDeedPurchase({
+        user_id: user?.id || session.user.id,
+        property_id: property.id,
+        symbol: property.symbol,
+        deed_address: property.address,
+        wallet_address: userAddress,
+        kes_amount: amountKes,
+        shares: usdEquivalent.toFixed(2),
+        tx_hash: result.txHash,
+      });
+      await refreshChain(userAddress);
+      setPaymentStep('success');
+      toast.success('Deed minted on Fuji');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Mint failed.';
+      setPaymentError(message);
+      setPaymentStep('error');
+      toast.error(message);
+    }
   };
 
-  const appendMockAgentLog = (type: string, message: string, status: string = "INFO", details: Record<string, string> = {}) => {
-    const newLog: AgentLog = {
-      timestamp: new Date().toISOString(),
-      type,
-      status,
-      message,
-      details
-    };
-    
-    setAgentLogs((prev) => [newLog, ...prev].slice(0, 50));
+  const handleTriggerAudit = async () => {
+    if (isAuditing) return;
+    if (live) {
+      toast.message('Run the auditor on Fuji', {
+        description: 'python scripts/agent/auditor_agent.py — this Hub tails public/agent_logs.json.',
+      });
+      setIsAuditing(true);
+      setEscrowStatus('releasing');
+      await fetchAgentLogs();
+      setTimeout(() => setIsAuditing(false), 4000);
+      return;
+    }
+
+    toast.error('Escrow is not deployed on Fuji. Simulation audit will not invent a transaction hash.');
   };
 
   const handleResetSimulation = () => {
-    localStorage.removeItem('blockacre_balances');
-    setTokenBalances({
-      'BA-MAL': '0.00',
-      'BA-WAT': '0.00',
-      'USDC': '0.00'
-    });
+    setTokenBalances(emptyBalances());
     setEscrowStatus('locked');
-    setEscrowReleased('0.00');
     setReleaseTxHash('');
     setReleaseProof('');
     setPaymentStep('idle');
+    setPaymentError('');
     setAgentLogs([]);
-    fetch('/agent_logs.json').then(res => {
-      // Clear local server log file by overwriting it if local mock backend is connected
-    });
+    void refreshLive();
+    void refreshChain();
   };
 
   const currentProperty = PROPERTY_DATA[selectedProperty];
-  const calculatedUsd = parseFloat(kesAmount) * KES_TO_USD;
+  const calculatedUsd = parseFloat(kesAmount) * KES_TO_USD || 0;
+  const deposited = escrow?.deposited ?? '0.00';
+  const released = escrow?.released ?? '0.00';
+  const feeOnRelease = ((parseFloat(released) * ESCROW_FEE_BPS) / 10000).toFixed(2);
+  const modeLabel = checking ? 'Checking Fuji…' : live ? 'Fuji live' : rpcOk ? 'Simulation — contracts not on Fuji' : 'Fuji RPC unreachable';
 
   return (
     <AppShell>
       <div className="space-y-8 p-6 pb-12">
-        {/* Header Title Section */}
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            <strong>Avalanche Fuji (testnet)</strong> — chain ID {FUJI.chainId}. Not mainnet. M-Pesa STK is demo UX; mint only succeeds on live Fuji contracts.
+          </span>
+          <a href={FUJI.faucetUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-amber-100 underline underline-offset-2 shrink-0">
+            Fuji faucet <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-white">BlockAcre Hub</h1>
-            <p className="text-sm text-surface-400">Fractional Real Estate & Autonomous Escrow Auditing on Avalanche Fuji C-Chain</p>
+            <p className="text-sm text-surface-400">
+              Fractional deeds & agentic escrow on {FUJI.name}
+            </p>
           </div>
-          
-          <div className="flex items-center gap-3">
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge variant={live ? 'success' : 'warning'} className="border-none font-mono text-[10px]">
+              {modeLabel}
+            </Badge>
             {walletConnected ? (
               <div className="flex items-center gap-2 rounded-xl bg-surface-900 border border-privium-500/30 px-4 py-2 text-sm text-surface-200">
                 <div className="h-2.5 w-2.5 rounded-full bg-success animate-pulse" />
-                <span className="font-mono text-xs">{userAddress.substring(0, 6)}...{userAddress.substring(38)}</span>
+                <span className="font-mono text-xs">{shortAddress(userAddress)}</span>
                 <span className="ml-2 font-semibold text-privium-400">{avaxBalance} AVAX</span>
               </div>
             ) : (
-              <Button onClick={handleConnectWallet} size="sm" className="relative overflow-hidden group">
+              <Button onClick={handleConnectWallet} size="sm">
                 <Wallet className="mr-2 h-4 w-4" />
                 Connect Core Wallet
-                <span className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
               </Button>
             )}
-            
             <Button variant="outline" size="sm" onClick={handleResetSimulation} className="text-surface-400 hover:text-white border-surface-800">
               <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-              Reset Demo
+              Refresh
             </Button>
           </div>
         </div>
 
-        {/* Property Grid Section */}
+        {wrongNetwork && (
+          <p className="text-sm text-amber-400 flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4" />
+            Add {FUJI.name} (RPC {FUJI.rpcUrl}, chain ID {FUJI.chainId}) then connect again.
+          </p>
+        )}
+
         <div className="grid gap-6 md:grid-cols-2">
-          {Object.values(PROPERTY_DATA).map((prop) => (
-            <Card key={prop.id} className="overflow-hidden border border-surface-800/80 bg-surface-900/50 hover:border-surface-700/80 transition-all duration-300">
-              <div className="h-28 flex flex-col justify-end p-4 relative" style={{ background: prop.image }}>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                <div className="relative z-10">
-                  <Badge className="bg-white/20 text-white backdrop-blur-md hover:bg-white/30 mb-2 border-none">
-                    {prop.symbol}
-                  </Badge>
-                  <h3 className="text-lg font-bold text-white leading-tight">{prop.name}</h3>
-                </div>
-              </div>
-              <CardContent className="p-5 space-y-4">
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="text-surface-500 text-xs uppercase font-medium">Location</span>
-                    <p className="font-semibold text-surface-200">{prop.location}</p>
-                  </div>
-                  <div>
-                    <span className="text-surface-500 text-xs uppercase font-medium">Estimated Yield</span>
-                    <p className="font-semibold text-emerald-400 flex items-center gap-1">
-                      <TrendingUp className="h-4 w-4" /> {prop.yield}% APR
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-surface-500 text-xs uppercase font-medium">Total Valuation</span>
-                    <p className="font-semibold text-surface-200">${prop.valuation.toLocaleString()}</p>
-                  </div>
-                  <div>
-                    <span className="text-surface-500 text-xs uppercase font-medium">My Deed Shares</span>
-                    <p className="font-bold text-privium-400 text-base">
-                      {tokenBalances[prop.symbol as keyof typeof tokenBalances] || '0.00'} shares
-                    </p>
+          {PROPERTIES_LIST.map((prop) => (
+            <Link key={prop.id} to={`/properties/${prop.id}`} className="block">
+              <Card className="overflow-hidden border border-surface-800/80 bg-surface-900/50 hover:border-privium-500/40 transition-all duration-300 h-full">
+                <div className="h-28 flex flex-col justify-end p-4 relative" style={{ background: prop.image }}>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                  <div className="relative z-10">
+                    <Badge className="bg-white/20 text-white backdrop-blur-md hover:bg-white/30 mb-2 border-none">
+                      {prop.symbol}
+                    </Badge>
+                    <h3 className="text-lg font-bold text-white leading-tight">{prop.name}</h3>
                   </div>
                 </div>
-                <div className="border-t border-surface-800/80 pt-3 flex items-center justify-between text-xs text-surface-500">
-                  <span className="truncate">Deed Ledger: <span className="font-mono text-surface-400">{prop.address}</span></span>
-                </div>
-              </CardContent>
-            </Card>
+                <CardContent className="p-5 space-y-4">
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-surface-500 text-xs uppercase font-medium">Location</span>
+                      <p className="font-semibold text-surface-200">{prop.location}</p>
+                    </div>
+                    <div>
+                      <span className="text-surface-500 text-xs uppercase font-medium">Estimated yield</span>
+                      <p className="font-semibold text-emerald-400 flex items-center gap-1">
+                        <TrendingUp className="h-4 w-4" /> {prop.yield}% APR (estimate)
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-surface-500 text-xs uppercase font-medium">Total valuation</span>
+                      <p className="font-semibold text-surface-200">${prop.valuation.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <span className="text-surface-500 text-xs uppercase font-medium">My deed shares</span>
+                      <p className="font-bold text-privium-400 text-base">
+                        {tokenBalances[prop.symbol] || '0.00'} shares
+                      </p>
+                    </div>
+                  </div>
+                  <div className="border-t border-surface-800/80 pt-3 flex items-center justify-between text-xs text-surface-500">
+                    <span className="truncate">
+                      Deed:{' '}
+                      <span className="font-mono text-surface-400">{shortAddress(prop.address)}</span>
+                    </span>
+                    <span className="text-privium-400">Details →</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
           ))}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">
-          {/* M-Pesa Simulated Payment Form */}
           <Card className="border border-surface-800 bg-surface-900/40 lg:col-span-1">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-white">
                 <Smartphone className="h-5 w-5 text-emerald-400" />
-                M-Pesa Stablecoin Bridge
+                M-Pesa → Fuji mint
               </CardTitle>
-              <CardDescription className="text-surface-400">Mock M-Pesa to USDC stablecoin payment flow. Deed tokens mint directly to your wallet.</CardDescription>
+              <CardDescription className="text-surface-400">
+                STK steps are demo. The mint calls the Avalanche edge function and fails if Fuji is not live.
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              {paymentStep === 'idle' ? (
+              {paymentStep === 'idle' || paymentStep === 'error' ? (
                 <form onSubmit={handleMpesaDeposit} className="space-y-4">
+                  {paymentStep === 'error' && (
+                    <p className="text-xs text-danger bg-danger/10 border border-danger/20 rounded-lg p-2">{paymentError}</p>
+                  )}
                   <div>
-                    <label className="block text-xs font-semibold text-surface-400 uppercase mb-1">Target Property</label>
+                    <label className="block text-xs font-semibold text-surface-400 uppercase mb-1">Target property</label>
                     <select
                       value={selectedProperty}
                       onChange={(e) => setSelectedProperty(e.target.value as keyof typeof PROPERTY_DATA)}
                       className="w-full bg-surface-800 border border-surface-700 text-white rounded-lg p-2.5 text-sm focus:border-privium-500 outline-none"
                     >
-                      <option value="malindi">Malindi Cove ({PROPERTY_DATA.malindi.symbol})</option>
-                      <option value="watamu">Watamu Heights ({PROPERTY_DATA.watamu.symbol})</option>
+                      {PROPERTIES_LIST.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({p.symbol})
+                        </option>
+                      ))}
                     </select>
                   </div>
-
                   <div>
-                    <label className="block text-xs font-semibold text-surface-400 uppercase mb-1">Phone Number (M-Pesa)</label>
+                    <label className="block text-xs font-semibold text-surface-400 uppercase mb-1">Phone (demo STK)</label>
                     <input
                       type="text"
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="e.g. 0712345678"
                       className="w-full bg-surface-800 border border-surface-700 text-white rounded-lg p-2.5 text-sm focus:border-privium-500 outline-none font-mono"
                       required
                     />
                   </div>
-
                   <div>
-                    <label className="block text-xs font-semibold text-surface-400 uppercase mb-1">KES Deposit Amount</label>
+                    <label className="block text-xs font-semibold text-surface-400 uppercase mb-1">KES amount</label>
                     <input
                       type="number"
                       value={kesAmount}
                       onChange={(e) => setKesAmount(e.target.value)}
-                      placeholder="e.g. 5000"
                       className="w-full bg-surface-800 border border-surface-700 text-white rounded-lg p-2.5 text-sm focus:border-privium-500 outline-none font-mono"
                       required
                     />
                     <p className="text-[10px] text-surface-500 mt-1">
-                      Min deposit: KES {PROPERTY_DATA[selectedProperty].minDeposit.toLocaleString()}
+                      Min: KES {currentProperty.minDeposit.toLocaleString()}
                     </p>
                   </div>
-
                   <div className="bg-surface-800/50 p-3 rounded-lg border border-surface-700/50 space-y-1.5 text-xs text-surface-300">
                     <div className="flex justify-between">
-                      <span>USDC Equivalent</span>
-                      <span className="font-semibold text-white">${calculatedUsd.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                      <span>USDC equivalent</span>
+                      <span className="font-semibold text-white">${calculatedUsd.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Deed Shares to Mint</span>
-                      <span className="font-semibold text-privium-400">{calculatedUsd.toFixed(2)} {PROPERTY_DATA[selectedProperty].symbol}</span>
-                    </div>
-                    <div className="flex justify-between text-[10px] text-surface-500 border-t border-surface-800 pt-1.5">
-                      <span>Exchange Rate</span>
-                      <span>1 KES = {KES_TO_USD} USD</span>
+                      <span>Shares to mint</span>
+                      <span className="font-semibold text-privium-400">{calculatedUsd.toFixed(2)} {currentProperty.symbol}</span>
                     </div>
                   </div>
-
-                  <Button type="submit" disabled={!walletConnected} className="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold active:scale-[0.98] transition-transform">
-                    Simulate M-Pesa Deposit
+                  <Button type="submit" disabled={!walletConnected || !live} className="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold">
+                    Mint on Fuji
                   </Button>
-
-                  {!walletConnected && (
-                    <p className="text-[10px] text-center text-amber-500 flex items-center justify-center gap-1 mt-1">
-                      <AlertTriangle className="h-3 w-3" /> Connect wallet to enable deposit
+                  {!live && (
+                    <p className="text-[10px] text-center text-amber-500 flex items-center justify-center gap-1">
+                      <AlertTriangle className="h-3 w-3" /> Deploy contracts on Fuji to enable mint
                     </p>
                   )}
                 </form>
@@ -518,50 +439,49 @@ export default function DashboardPage() {
                     <>
                       <Loader2 className="h-8 w-8 text-emerald-400 animate-spin" />
                       <div>
-                        <h4 className="font-semibold text-white">Sending STK Push</h4>
-                        <p className="text-xs text-surface-400 mt-1">Prompting M-Pesa pin screen on {phoneNumber}...</p>
+                        <h4 className="font-semibold text-white">Demo STK push</h4>
+                        <p className="text-xs text-surface-400 mt-1">Not a real M-Pesa charge. Prompting {phoneNumber}…</p>
                       </div>
                     </>
                   )}
-                  
                   {paymentStep === 'waiting_pin' && (
                     <>
-                      <div className="relative flex items-center justify-center">
-                        <div className="absolute h-10 w-10 bg-emerald-500/20 rounded-full animate-ping" />
-                        <Smartphone className="h-8 w-8 text-emerald-400 relative z-10" />
-                      </div>
+                      <Smartphone className="h-8 w-8 text-emerald-400" />
                       <div>
-                        <h4 className="font-semibold text-white">Enter M-Pesa PIN</h4>
-                        <p className="text-xs text-surface-400 mt-1">Please enter your PIN on your mobile device to authorize KES {parseFloat(kesAmount).toLocaleString()} payment.</p>
+                        <h4 className="font-semibold text-white">Demo PIN</h4>
+                        <p className="text-xs text-surface-400 mt-1">Then minting {calculatedUsd.toFixed(2)} {currentProperty.symbol} on Fuji.</p>
                       </div>
                     </>
                   )}
-
                   {paymentStep === 'minting' && (
                     <>
                       <Loader2 className="h-8 w-8 text-privium-400 animate-spin" />
                       <div>
-                        <h4 className="font-semibold text-white">Minting Deeds on Avalanche</h4>
-                        <p className="text-xs text-surface-400 mt-1">Minting {mintedAmount} {PROPERTY_DATA[selectedProperty].symbol} shares to your Core Wallet...</p>
+                        <h4 className="font-semibold text-white">Minting on Fuji</h4>
+                        <p className="text-xs text-surface-400 mt-1">Calling mint-deed — no fake hash if this fails.</p>
                       </div>
                     </>
                   )}
-
                   {paymentStep === 'success' && (
                     <>
                       <div className="h-12 w-12 bg-success/20 rounded-full flex items-center justify-center text-success">
                         <Check className="h-6 w-6" />
                       </div>
                       <div className="space-y-2">
-                        <h4 className="font-semibold text-white">Deposit Successful!</h4>
+                        <h4 className="font-semibold text-white">Minted on Fuji</h4>
                         <p className="text-xs text-surface-400">
-                          Minted **{mintedAmount} {PROPERTY_DATA[selectedProperty].symbol}** deeds to {userAddress.substring(0, 6)}... on-chain.
+                          {mintedAmount} {currentProperty.symbol} → {shortAddress(userAddress)}
                         </p>
-                        <div className="bg-surface-800/80 p-2 rounded border border-surface-700 font-mono text-[10px] text-surface-400 max-w-xs truncate">
-                          Tx: {stkTxHash}
-                        </div>
+                        <a
+                          href={txExplorerUrl(stkTxHash)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block bg-surface-800/80 p-2 rounded border border-surface-700 font-mono text-[10px] text-privium-400 truncate max-w-xs mx-auto"
+                        >
+                          {stkTxHash}
+                        </a>
                         <Button size="sm" onClick={() => setPaymentStep('idle')} className="mt-2 bg-surface-800 text-white hover:bg-surface-700">
-                          Make Another Deposit
+                          Mint another
                         </Button>
                       </div>
                     </>
@@ -571,99 +491,96 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Active Escrow Milestone Status & Trigger */}
           <Card className="border border-surface-800 bg-surface-900/40 lg:col-span-2">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2 text-white">
-                  <ShieldCheck className="h-5 w-5 text-privium-400" />
-                  Agentic Escrow Milestone Auditor
-                </CardTitle>
-                <CardDescription className="text-surface-400">
-                  Holds development funds. The AI Auditor evaluates construction compliance report using Chroma vector store and unlocks funding.
-                </CardDescription>
-              </div>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-white">
+                <ShieldCheck className="h-5 w-5 text-privium-400" />
+                Agentic escrow
+              </CardTitle>
+              <CardDescription className="text-surface-400">
+                Reads <code className="text-surface-300">totalDeposited</code> / <code className="text-surface-300">totalReleased</code> on Fuji. Fees: 3% of each <code className="text-surface-300">releaseMilestone</code> to contract owner.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Milestone progress visual */}
               <div className="bg-surface-800/40 border border-surface-800 p-4 rounded-xl space-y-4">
                 <div className="flex justify-between items-start">
                   <div>
-                    <h4 className="font-semibold text-white text-sm">Milestone 1: Foundation slab & columns pouring</h4>
-                    <p className="text-xs text-surface-400 mt-0.5">Auditing Malindi Cove beachfront construction progress</p>
+                    <h4 className="font-semibold text-white text-sm">Milestone 1: Foundation slab & columns</h4>
+                    <p className="text-xs text-surface-400 mt-0.5">Malindi Cove — auditor must broadcast releaseMilestone</p>
                   </div>
                   <Badge variant={escrowStatus === 'released' ? 'success' : escrowStatus === 'releasing' ? 'warning' : 'default'} className="border-none py-1">
-                    {escrowStatus === 'released' ? 'Unlocks Released' : escrowStatus === 'releasing' ? 'Auditing Report...' : 'Escrow Locked'}
+                    {escrowStatus === 'released' ? 'Released on Fuji' : escrowStatus === 'releasing' ? 'Awaiting agent…' : 'Escrow locked'}
                   </Badge>
                 </div>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs text-surface-400">
-                    <span>Developer: Malindi Coastal Ltd</span>
-                    <span className="font-mono">{addresses.AgenticMilestoneEscrow.substring(0, 10)}...</span>
-                  </div>
-                  <div className="h-2 w-full bg-surface-800 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full transition-all duration-1000 ${
-                        escrowStatus === 'released' ? 'w-full bg-success' : escrowStatus === 'releasing' ? 'w-2/3 bg-warning animate-pulse' : 'w-1/3 bg-privium-500'
-                      }`}
-                    />
-                  </div>
+                <div className="flex justify-between text-xs text-surface-400">
+                  <span>Developer: {escrow ? shortAddress(escrow.developer) : '—'}</span>
+                  <a href={addressExplorerUrl(escrowAddress)} target="_blank" rel="noreferrer" className="font-mono hover:text-privium-400">
+                    {shortAddress(escrowAddress)}
+                  </a>
                 </div>
-
+                <div className="h-2 w-full bg-surface-800 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-1000 ${
+                      escrowStatus === 'released' ? 'w-full bg-success' : escrowStatus === 'releasing' ? 'w-2/3 bg-warning animate-pulse' : 'w-1/3 bg-privium-500'
+                    }`}
+                  />
+                </div>
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
                   <div className="bg-surface-900/50 p-2.5 rounded-lg border border-surface-800">
-                    <span className="text-surface-500 text-[10px] uppercase font-semibold">Total Escrow Vault</span>
-                    <p className="font-bold text-white mt-0.5">${parseFloat(escrowDeposited).toLocaleString()}</p>
+                    <span className="text-surface-500 text-[10px] uppercase font-semibold">Deposited</span>
+                    <p className="font-bold text-white mt-0.5">${parseFloat(deposited).toLocaleString()}</p>
                   </div>
                   <div className="bg-surface-900/50 p-2.5 rounded-lg border border-surface-800">
-                    <span className="text-surface-500 text-[10px] uppercase font-semibold">Released to Dev</span>
-                    <p className="font-bold text-emerald-400 mt-0.5">${parseFloat(escrowReleased).toLocaleString()}</p>
+                    <span className="text-surface-500 text-[10px] uppercase font-semibold">Released</span>
+                    <p className="font-bold text-emerald-400 mt-0.5">${parseFloat(released).toLocaleString()}</p>
                   </div>
                   <div className="bg-surface-900/50 p-2.5 rounded-lg border border-surface-800">
-                    <span className="text-surface-500 text-[10px] uppercase font-semibold">Business Fees</span>
+                    <span className="text-surface-500 text-[10px] uppercase font-semibold">Fee on release</span>
                     <p className="font-bold text-privium-400 mt-0.5">
-                      {escrowStatus === 'released' ? '$450 USDC (3%)' : '$0 USDC'}
+                      {escrowStatus === 'released' ? `$${feeOnRelease} (3%)` : '$0'}
                     </p>
                   </div>
                 </div>
-                
-                {escrowStatus === 'released' && (
-                  <div className="border-t border-surface-800/80 pt-3 mt-1 text-xs space-y-1 bg-success/5 p-3 rounded-lg border border-success/10 text-success">
+                {escrowStatus === 'released' && releaseTxHash && !isFakeTxHash(releaseTxHash) && (
+                  <div className="border border-success/10 bg-success/5 p-3 rounded-lg text-xs text-success space-y-1">
                     <div className="flex items-center gap-1.5 font-medium">
-                      <CheckCircle className="h-4 w-4" /> Verified & Released on Avalanche Fuji
+                      <CheckCircle className="h-4 w-4" /> Verified release on Fuji
                     </div>
-                    <p className="text-[11px] text-surface-400">
-                      Audit Hash: <span className="font-mono text-surface-300">{releaseProof}</span>
-                    </p>
-                    <p className="text-[11px] text-surface-400">
-                      Release Tx: <a href={`https://testnet.snowtrace.io/tx/${releaseTxHash}`} target="_blank" rel="noreferrer" className="underline font-mono text-privium-400 hover:text-privium-300 truncate inline-block max-w-[320px]">{releaseTxHash}</a>
-                    </p>
+                    {releaseProof && (
+                      <p className="text-[11px] text-surface-400">
+                        Proof: <span className="font-mono text-surface-300">{releaseProof}</span>
+                      </p>
+                    )}
+                    <a href={txExplorerUrl(releaseTxHash)} target="_blank" rel="noreferrer" className="text-[11px] font-mono text-privium-400 underline">
+                      {releaseTxHash}
+                    </a>
                   </div>
                 )}
               </div>
 
-              {/* Auditor trigger and description */}
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-surface-900/20 border border-surface-800 p-4 rounded-xl">
                 <div className="space-y-1">
-                  <h4 className="font-medium text-white text-sm">Simulate Auditor Agent Execution</h4>
-                  <p className="text-xs text-surface-400">Runs the RAG audit in-browser, parsing documents in vector db, and broadcasting release payload.</p>
+                  <h4 className="font-medium text-white text-sm">Fuji auditor agent</h4>
+                  <p className="text-xs text-surface-400">
+                    {live
+                      ? 'Does not simulate a tx in the browser. Run python scripts/agent/auditor_agent.py; this panel tails the log.'
+                      : 'In-browser fake releases are disabled. Deploy escrow on Fuji first.'}
+                  </p>
                 </div>
-                
                 <Button
-                  onClick={handleTriggerSimulatedAudit}
-                  disabled={escrowStatus === 'released' || isAuditing}
-                  className="bg-privium-500 hover:bg-privium-600 text-white font-semibold active:scale-[0.97] transition-all"
+                  onClick={handleTriggerAudit}
+                  disabled={escrowStatus === 'released' || isAuditing || !live}
+                  className="bg-privium-500 hover:bg-privium-600 text-white font-semibold"
                 >
                   {isAuditing ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Auditing Progress...
+                      Watching logs…
                     </>
                   ) : (
                     <>
                       <Play className="mr-2 h-4 w-4 fill-white" />
-                      Run Escrow Auditor
+                      Watch auditor
                     </>
                   )}
                 </Button>
@@ -672,7 +589,6 @@ export default function DashboardPage() {
           </Card>
         </div>
 
-        {/* Live AI Reasoning Terminal logs */}
         <Card className="border border-surface-800 bg-surface-950">
           <CardHeader className="flex flex-row items-center justify-between border-b border-surface-800 px-6 py-4">
             <div>
@@ -680,30 +596,33 @@ export default function DashboardPage() {
                 <span className="h-2 w-2 bg-emerald-500 rounded-full animate-ping" />
                 autonomous_auditor_agent_log.sh
               </CardTitle>
-              <CardDescription className="text-surface-500 text-xs">Live stream of the AI Auditor's Vector RAG search reasoning and transaction hashes</CardDescription>
+              <CardDescription className="text-surface-500 text-xs">
+                Tails public/agent_logs.json — TX_SUCCESS is shown as released only when the hash is a real Fuji tx
+              </CardDescription>
             </div>
             <Badge variant="outline" className="border-surface-800 text-surface-400 font-mono text-[10px]">
-              Fuji RPC Enabled
+              {FUJI.name} · {FUJI.chainId}
             </Badge>
           </CardHeader>
           <CardContent className="p-0 font-mono text-xs text-surface-300">
-            <div className="bg-[#0b0f19] p-5 h-72 overflow-y-auto space-y-3.5 scrollbar-thin scrollbar-thumb-surface-800">
+            <div className="bg-[#0b0f19] p-5 h-72 overflow-y-auto space-y-3.5">
               {agentLogs.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-surface-600 space-y-1.5">
                   <FileText className="h-8 w-8 text-surface-700" />
-                  <p>Agent terminal inactive. Ingest reports or run auditor to start log.</p>
+                  <p>No agent logs yet. Run the Python auditor against Fuji.</p>
                 </div>
               ) : (
                 agentLogs.map((log, index) => {
                   const date = new Date(log.timestamp).toLocaleTimeString();
                   const isErr = log.status === 'ERROR' || log.status === 'FAILED';
                   const isSucc = log.status === 'SUCCESS';
+                  const fake = isFakeTxHash(log.details?.tx_hash) && Boolean(log.details?.tx_hash);
                   return (
-                    <div key={index} className="space-y-1 border-l-2 border-surface-800 pl-3.5 py-0.5">
-                      <div className="flex items-center gap-2">
+                    <div key={`${log.timestamp}-${index}`} className="space-y-1 border-l-2 border-surface-800 pl-3.5 py-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-surface-500 text-[10px]">{date}</span>
                         <Badge
-                          className={`text-[9px] px-1.5 py-0.2 border-none font-bold ${
+                          className={`text-[9px] px-1.5 border-none font-bold ${
                             isErr ? 'bg-danger/20 text-danger' : isSucc ? 'bg-success/20 text-success' : 'bg-surface-800 text-surface-400'
                           }`}
                         >
@@ -713,32 +632,27 @@ export default function DashboardPage() {
                           {log.message}
                         </span>
                       </div>
-                      
                       {log.details && Object.keys(log.details).length > 0 && (
-                        <div className="text-[11px] text-surface-400 bg-surface-900/50 p-2.5 rounded-lg border border-surface-800/40 ml-1 space-y-1 max-w-4xl">
-                          {log.details.source && (
-                            <div>
-                              <span className="text-surface-500 font-semibold">Indexed Doc:</span> {log.details.source}
-                            </div>
-                          )}
+                        <div className="text-[11px] text-surface-400 bg-surface-900/50 p-2.5 rounded-lg border border-surface-800/40 space-y-1 max-w-4xl">
+                          {log.details.milestone_id && <div>Milestone: {log.details.milestone_id}</div>}
+                          {log.details.inspector && <div>Inspector: {log.details.inspector}</div>}
+                          {log.details.source && <div>Indexed doc: {log.details.source}</div>}
                           {log.details.snippet && (
                             <div>
-                              <span className="text-surface-500 font-semibold">Chroma RAG Retrieve:</span> <span className="italic text-surface-300">"{log.details.snippet}"</span>
+                              RAG: <span className="italic text-surface-300">"{log.details.snippet}"</span>
                             </div>
                           )}
-                          {log.details.proof_hash && (
-                            <div>
-                              <span className="text-surface-500 font-semibold">Proof IPFS Hash:</span> <span className="text-privium-400">{log.details.proof_hash}</span>
-                            </div>
-                          )}
+                          {log.details.proof_hash && <div>Proof: {log.details.proof_hash}</div>}
                           {log.details.tx_hash && (
                             <div>
-                              <span className="text-surface-500 font-semibold">On-Chain Tx:</span> <span className="text-emerald-400 font-mono text-[10px]">{log.details.tx_hash}</span>
-                            </div>
-                          )}
-                          {log.details.amount_usdc && (
-                            <div>
-                              <span className="text-surface-500 font-semibold">Release Amount:</span> {log.details.amount_usdc}
+                              Tx:{' '}
+                              {fake ? (
+                                <span className="text-amber-400">ignored fake hash</span>
+                              ) : (
+                                <a href={txExplorerUrl(log.details.tx_hash)} target="_blank" rel="noreferrer" className="text-emerald-400 font-mono text-[10px] underline">
+                                  {log.details.tx_hash}
+                                </a>
+                              )}
                             </div>
                           )}
                         </div>

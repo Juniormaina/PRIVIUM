@@ -20,6 +20,7 @@ const OrganizationPage = lazy(() => import('./pages/organization'));
 const SettingsPage = lazy(() => import('./pages/settings'));
 const AdminPage = lazy(() => import('./pages/admin'));
 const AIAssistantPage = lazy(() => import('./pages/ai-assistant'));
+const PropertyDetailPage = lazy(() => import('./pages/property'));
 const NotFoundPage = lazy(() => import('./pages/not-found'));
 
 function PageLoader() {
@@ -192,6 +193,14 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <AIAssistantPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/properties/:id"
+                element={
+                  <ProtectedRoute>
+                    <PropertyDetailPage />
                   </ProtectedRoute>
                 }
               />

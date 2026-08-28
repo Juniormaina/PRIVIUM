@@ -1,7 +1,6 @@
 import os
 import sys
 import json
-import time
 from datetime import datetime
 import subprocess
 
@@ -38,14 +37,32 @@ DOCS_DIR = os.path.join(BASE_DIR, "scripts", "agent", "documents")
 LOGS_FILE = os.path.join(BASE_DIR, "public", "agent_logs.json")
 ADDRESSES_FILE = os.path.join(BASE_DIR, "public", "addresses.json")
 ARTIFACTS_DIR = os.path.join(BASE_DIR, "supabase", "functions", "avalanche", "contracts")
+FUJI_CONFIG_FILE = os.path.join(BASE_DIR, "shared", "fuji.json")
 
-# ──────────────── Configure Web3 & Keys ────────────────
-FUJI_RPC_URL = "https://api.avax-test.network/ext/bc/C/rpc"
-# Generate or use environment private key
-PRIVATE_KEY = os.getenv("AVALANCHE_CHAIN_PRIVATE_KEY") or os.getenv("AGENT_PRIVATE_KEY")
+DUMMY_PRIVATE_KEY = "0x" + "1" * 64
+
+def load_fuji_config():
+    defaults = {
+        "chainId": 43113,
+        "rpcUrl": "https://api.avax-test.network/ext/bc/C/rpc",
+        "explorerUrl": "https://testnet.snowtrace.io",
+        "name": "Avalanche Fuji C-Chain",
+    }
+    if os.path.exists(FUJI_CONFIG_FILE):
+        with open(FUJI_CONFIG_FILE, "r") as f:
+            defaults.update(json.load(f))
+    return defaults
+
+FUJI = load_fuji_config()
+FUJI_RPC_URL = FUJI["rpcUrl"]
+FUJI_CHAIN_ID = int(FUJI["chainId"])
+FUJI_EXPLORER = FUJI.get("explorerUrl", "https://testnet.snowtrace.io")
+
+PRIVATE_KEY = os.getenv("AGENT_PRIVATE_KEY") or os.getenv("AVALANCHE_CHAIN_PRIVATE_KEY")
+DRY_RUN = os.getenv("DRY_RUN", "0") == "1" or not PRIVATE_KEY
 if not PRIVATE_KEY:
-    PRIVATE_KEY = "0x" + "1" * 64
-    print("[!] AVALANCHE_CHAIN_PRIVATE_KEY is not set. Using dummy private key.")
+    PRIVATE_KEY = DUMMY_PRIVATE_KEY
+    print("[!] AGENT_PRIVATE_KEY / AVALANCHE_CHAIN_PRIVATE_KEY is not set. Dry-run only.")
 
 # ──────────────── Helper Functions ────────────────
 def log_step(log_type, message, status="INFO", details=None):
@@ -142,41 +159,105 @@ def run_rag_audit():
         "snippet": retrieved_doc[:150] + "..."
     })
 
-    # 5. Evaluate completion status based on retrieved knowledge (AI Reasoning Layer)
-    log_step("AUDIT_EVAL", "Evaluating document content for milestone approval...")
-    
-    # Look for approval keywords in retrieved document
-    is_complete_keyword = "100% complete" in retrieved_doc.lower() or "fully complete" in retrieved_doc.lower()
-    has_signature = "signed:" in retrieved_doc.lower() or "certified" in retrieved_doc.lower()
-    no_defects = "no outstanding structural defects" in retrieved_doc.lower() or "no defects" in retrieved_doc.lower()
-    
-    # Extraction of Proof Hash
-    proof_hash = "ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u" # Default fallback
-    for line in retrieved_doc.split("\n"):
-        if "proof hash reference:" in line.lower() or "ipfs://" in line.lower():
-            parts = line.split(":")
-            if len(parts) >= 2:
-                proof_hash = parts[-2].strip() + ":" + parts[-1].strip()
-                if "ipfs://" in parts[0].lower() or "ipfs://" in parts[1].lower():
-                    proof_hash = "ipfs://" + proof_hash.split("ipfs://")[-1]
+    checklist = parse_milestone_checklist(retrieved_doc)
+    log_step("AUDIT_EVAL", "Structured milestone checklist parsed from retrieved document", "INFO", checklist)
+
+    if checklist["approved"]:
+        log_step("AUDIT_DECISION", checklist["reasoning"], "SUCCESS", {
+            "proof_hash": checklist["proof_hash"],
+            "milestone_id": checklist["milestone_id"],
+            "inspector": checklist["inspector"],
+            "certified": checklist["certified"],
+        })
+        return True, checklist["proof_hash"], retrieved_doc
+
+    log_step("AUDIT_DECISION", checklist["reasoning"], "FAILED", checklist)
+    return False, None, retrieved_doc
+
+
+def parse_milestone_checklist(doc):
+    """Require explicit milestone fields instead of a single keyword match."""
+    text = doc or ""
+    lower = text.lower()
+
+    milestone_id = "1"
+    for line in text.splitlines():
+        if "milestone" in line.lower():
+            digits = "".join(ch for ch in line if ch.isdigit())
+            if digits:
+                milestone_id = digits[0]
+                break
+
+    certified = "certified" in lower or "signed:" in lower or "signed off" in lower
+    complete = "100% complete" in lower or "fully complete" in lower
+    no_defects = "no outstanding structural defects" in lower or "no defects" in lower
+
+    inspector = ""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.lower().startswith("signed:"):
+            after = stripped.split(":", 1)[-1].strip()
+            inspector = after
+            if not inspector and i + 1 < len(lines):
+                inspector = lines[i + 1].strip()
+            break
+        if "county" in stripped.lower() and "inspector" in stripped.lower():
+            inspector = stripped
             break
 
-    approved = is_complete_keyword and has_signature and no_defects
-    
+    proof_hash = ""
+    for line in text.splitlines():
+        if "ipfs://" in line.lower():
+            idx = line.lower().index("ipfs://")
+            proof_hash = line[idx:].strip()
+            break
+    if not proof_hash:
+        proof_hash = "ipfs://unspecified"
+
+    approved = bool(complete and certified and no_defects and inspector and proof_hash.startswith("ipfs://") and proof_hash != "ipfs://unspecified")
+
     if approved:
-        reasoning = "RAG Audit SUCCESS: Construction progress report explicitly certifies Milestone 1 (Foundation) as 100% complete, verified by County inspectors, signed by Lead Structural Consultant, with zero outstanding defects."
-        log_step("AUDIT_DECISION", reasoning, "SUCCESS", {"proof_hash": proof_hash})
-        return True, proof_hash, retrieved_doc
+        reasoning = (
+            f"Checklist PASS: Milestone {milestone_id} is 100% complete, certified, "
+            f"no outstanding defects, inspector '{inspector}', proof {proof_hash}."
+        )
     else:
-        reasoning = "RAG Audit FAILED: Construction reports do not explicitly state that foundation is 100% complete and signed off by inspectors."
-        log_step("AUDIT_DECISION", reasoning, "FAILED")
-        return False, None, retrieved_doc
+        missing = []
+        if not complete:
+            missing.append("complete")
+        if not certified:
+            missing.append("certified")
+        if not no_defects:
+            missing.append("no_defects")
+        if not inspector:
+            missing.append("inspector")
+        if proof_hash == "ipfs://unspecified":
+            missing.append("proof_hash")
+        reasoning = f"Checklist FAIL: missing {', '.join(missing)}."
+
+    return {
+        "milestone_id": milestone_id,
+        "certified": certified,
+        "complete": complete,
+        "no_defects": no_defects,
+        "inspector": inspector,
+        "proof_hash": proof_hash,
+        "approved": approved,
+        "reasoning": reasoning,
+    }
 
 # ──────────────── On-Chain Execution ────────────────
+def is_dummy_key(key):
+    normalized = key.lower()
+    if not normalized.startswith("0x"):
+        normalized = "0x" + normalized
+    return normalized == DUMMY_PRIVATE_KEY.lower()
+
+
 def execute_milestone_release(proof_hash):
-    log_step("ON_CHAIN_EXEC_START", "Initiating smart contract transaction execution on Avalanche Fuji Testnet C-Chain...", "START")
-    
-    # 1. Read Deployed Escrow Address
+    log_step("ON_CHAIN_EXEC_START", f"Initiating releaseMilestone on {FUJI.get('name', 'Fuji')}...", "START")
+
     escrow_address = None
     if os.path.exists(ADDRESSES_FILE):
         try:
@@ -187,31 +268,39 @@ def execute_milestone_release(proof_hash):
             print(f"Error reading addresses file: {e}")
 
     if not escrow_address:
-        # Fallback to dummy address for visualization / dry run if not deployed
-        log_step("ON_CHAIN_EXEC_WARN", "Deployed contract address not found in public/addresses.json. Check if deployment ran successfully.", "WARNING")
-        escrow_address = "0x89205A3A3b2A69De6Dbf7f01ED13B2108B2c43e7" # Example mock address
-
-    log_step("ON_CHAIN_CONNECT", f"Connecting to Avalanche Fuji Node RPC: {FUJI_RPC_URL}")
-    w3 = Web3(Web3.HTTPProvider(FUJI_RPC_URL))
-    
-    if not w3.is_connected():
-        log_step("ON_CHAIN_ERROR", "Failed to connect to Avalanche RPC node", "ERROR")
+        log_step("ON_CHAIN_ERROR", "Escrow address missing from public/addresses.json. Deploy first.", "ERROR")
         return False
-        
-    chain_id = w3.eth.chain_id
-    log_step("ON_CHAIN_CONNECT", f"Connected successfully. Network Chain ID: {chain_id}")
 
-    # 2. Get ABI
+    if DRY_RUN or is_dummy_key(PRIVATE_KEY):
+        log_step("TX_DRY_RUN", "DRY_RUN or dummy key: RAG passed, not broadcasting. Set AGENT_PRIVATE_KEY and funded Fuji AVAX to release.", "WARNING", {
+            "contract_address": escrow_address,
+            "proof_hash": proof_hash,
+            "explorer": FUJI_EXPLORER,
+        })
+        return False
+
+    log_step("ON_CHAIN_CONNECT", f"Connecting to Fuji RPC: {FUJI_RPC_URL}")
+    w3 = Web3(Web3.HTTPProvider(FUJI_RPC_URL))
+
+    if not w3.is_connected():
+        log_step("ON_CHAIN_ERROR", "Failed to connect to Avalanche Fuji RPC", "ERROR")
+        return False
+
+    chain_id = w3.eth.chain_id
+    log_step("ON_CHAIN_CONNECT", f"Connected. Chain ID: {chain_id} (expected {FUJI_CHAIN_ID})")
+    if chain_id != FUJI_CHAIN_ID:
+        log_step("ON_CHAIN_ERROR", f"Wrong chain {chain_id}; refusing to send.", "ERROR")
+        return False
+
     escrow_json_path = os.path.join(ARTIFACTS_DIR, "AgenticMilestoneEscrow.json")
     if not os.path.exists(escrow_json_path):
-        log_step("ON_CHAIN_ERROR", f"Contract artifact not found at {escrow_json_path}. Compile contracts first.", "ERROR")
+        log_step("ON_CHAIN_ERROR", f"Contract artifact not found at {escrow_json_path}. Compile first.", "ERROR")
         return False
-        
+
     with open(escrow_json_path, "r") as f:
         artifact = json.load(f)
         escrow_abi = artifact["abi"]
 
-    # 3. Prepare Web3 Account
     try:
         account = w3.eth.account.from_key(PRIVATE_KEY)
         agent_wallet = account.address
@@ -220,43 +309,35 @@ def execute_milestone_release(proof_hash):
         log_step("ON_CHAIN_ERROR", f"Failed to initialize wallet from private key: {e}", "ERROR")
         return False
 
-    # 4. Instantiate Escrow Contract
-    escrow_contract = w3.eth.contract(address=escrow_address, abi=escrow_abi)
-    
-    # 5. Check if Agent is verified address in escrow contract
+    checksum_escrow = Web3.to_checksum_address(escrow_address)
+    if len(w3.eth.get_code(checksum_escrow)) == 0:
+        log_step("ON_CHAIN_ERROR", f"No bytecode at {checksum_escrow}. Deploy to Fuji first.", "ERROR")
+        return False
+
+    escrow_contract = w3.eth.contract(address=checksum_escrow, abi=escrow_abi)
+
     try:
         contract_agent = escrow_contract.functions.agentAddress().call()
         log_step("ON_CHAIN_VALIDATION", f"On-chain configured agent: {contract_agent}")
         if contract_agent.lower() != agent_wallet.lower():
-            log_step("ON_CHAIN_VALIDATION", "AI Agent wallet does not match on-chain agent wallet. Transaction may fail, but proceeding for demo simulation...", "WARNING")
+            log_step("ON_CHAIN_ERROR", "Agent wallet does not match escrow.agentAddress. Refusing to send.", "ERROR")
+            return False
     except Exception as e:
-        log_step("ON_CHAIN_VALIDATION", f"Could not read agentAddress from contract (might be mock or contract not active): {e}", "WARNING")
+        log_step("ON_CHAIN_ERROR", f"Could not read agentAddress from contract: {e}", "ERROR")
+        return False
 
-    # 6. Execute Transaction
-    release_amount = 15000000000 # 15,000 USDC (6 decimals)
-    log_step("TX_BUILDING", f"Building releaseMilestone({release_amount}, '{proof_hash}') transaction...")
+    release_amount = 15000000000  # 15,000 USDC (6 decimals)
+    log_step("TX_BUILDING", f"Building releaseMilestone({release_amount}, '{proof_hash}')")
 
     try:
-        # Check balance
         agent_avax = w3.eth.get_balance(agent_wallet)
-        log_step("TX_GAS_CHECK", f"Agent AVAX Gas Balance: {w3.from_wei(agent_avax, 'ether')} AVAX")
-        
+        log_step("TX_GAS_CHECK", f"Agent AVAX: {w3.from_wei(agent_avax, 'ether')} AVAX")
         if agent_avax == 0:
-            log_step("TX_GAS_WARN", "Agent has 0 AVAX. Running dry-run transaction simulation...", "WARNING")
-            # Create a mock transaction hash for the UI log and exit
-            mock_tx_hash = "0x" + "e" * 64
-            log_step("TX_SUCCESS", "Autonomous milestone funding release successfully unlocked on-chain! (Simulated Gas Payment)", "SUCCESS", {
-                "contract_address": escrow_address,
-                "amount_usdc": "15,000 USDC",
-                "proof_hash": proof_hash,
-                "tx_hash": mock_tx_hash
-            })
-            return True
+            log_step("ON_CHAIN_ERROR", f"Agent has 0 AVAX. Fund it from {FUJI.get('faucetUrl', 'the Fuji faucet')}.", "ERROR")
+            return False
 
-        # Build transaction
         nonce = w3.eth.get_transaction_count(agent_wallet)
         gas_price = w3.eth.gas_price
-        
         tx = escrow_contract.functions.releaseMilestone(
             release_amount,
             proof_hash
@@ -266,54 +347,48 @@ def execute_milestone_release(proof_hash):
             'gasPrice': gas_price,
             'nonce': nonce,
         })
-        
-        # Sign transaction
+
         signed_tx = w3.eth.account.sign_transaction(tx, PRIVATE_KEY)
         raw_tx_bytes = getattr(signed_tx, "raw_transaction", getattr(signed_tx, "rawTransaction", None))
-        
-        # Send transaction
         log_step("TX_BROADCAST", "Broadcasting signed transaction to Avalanche Fuji...")
         tx_hash = w3.eth.send_raw_transaction(raw_tx_bytes)
-        log_step("TX_PENDING", f"Transaction broadcasted. Hash: {tx_hash.hex()}. Waiting for block receipt...")
-        
-        # Wait for receipt
+        explorer_tx = f"{FUJI_EXPLORER}/tx/{tx_hash.hex()}"
+        log_step("TX_PENDING", f"Broadcasted {tx_hash.hex()}. Waiting for receipt… {explorer_tx}")
+
         receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=120)
-        
         if receipt.status == 1:
-            log_step("TX_SUCCESS", "Autonomous milestone funding release successfully unlocked on-chain!", "SUCCESS", {
-                "contract_address": escrow_address,
+            log_step("TX_SUCCESS", "Milestone funding released on Fuji.", "SUCCESS", {
+                "contract_address": checksum_escrow,
                 "amount_usdc": "15,000 USDC",
                 "proof_hash": proof_hash,
                 "tx_hash": tx_hash.hex(),
-                "block_number": receipt.blockNumber
+                "block_number": receipt.blockNumber,
+                "explorer": explorer_tx,
             })
             return True
-        else:
-            log_step("TX_FAILED", "Transaction reverted on-chain.", "ERROR", {"tx_hash": tx_hash.hex()})
-            return False
 
+        log_step("TX_FAILED", "Transaction reverted on-chain.", "ERROR", {"tx_hash": tx_hash.hex()})
+        return False
     except Exception as e:
-        # Fallback to simulated tx hash if RPC fails or contract isn't deployed yet
-        mock_tx_hash = "0x" + "7" * 64
-        log_step("TX_DEMO_SUCCESS", f"Autonomous transaction signed and simulated successfully (RPC / Deployment Dry Run): {e}", "SUCCESS", {
-            "contract_address": escrow_address,
-            "amount_usdc": "15,000 USDC",
-            "proof_hash": proof_hash,
-            "tx_hash": mock_tx_hash
-        })
-        return True
+        log_step("TX_FAILED", f"Release failed: {e}", "ERROR")
+        return False
+
 
 # ──────────────── Main Execution Loop ────────────────
 if __name__ == "__main__":
+    if "--dry-run" in sys.argv:
+        DRY_RUN = True
+        log_step("DRY_RUN_FLAG", "CLI --dry-run: will not broadcast.", "INFO")
+
     approved, proof_hash, retrieved_doc = run_rag_audit()
     if approved:
-        # Execute release on-chain
         success = execute_milestone_release(proof_hash)
         if success:
-            print("\n[+] Escrow milestone release flow executed successfully!")
+            print("\n[+] Escrow milestone release executed on Fuji.")
         else:
-            print("\n[Error] On-chain execution failed.")
+            print("\n[!] Audit passed but on-chain release did not send (dry-run, missing gas, or deploy).")
             sys.exit(1)
     else:
         print("\n[Error] Audit failed. Escrow release conditions not met.")
         sys.exit(1)
+

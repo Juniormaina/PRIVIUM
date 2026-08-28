@@ -1,0 +1,8 @@
+{
+  "live": false,
+  "chainId": 43113,
+  "network": "Avalanche Fuji C-Chain",
+  "explorerUrl": "https://testnet.snowtrace.io",
+  "note": "Placeholder addresses. Run python scripts/deploy.py with AVALANCHE_CHAIN_PRIVATE_KEY set and funded Fuji AVAX to write live contracts.",
+  "contracts": {}
+}

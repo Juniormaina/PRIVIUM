@@ -14,6 +14,94 @@ See [STATUS.md](./STATUS.md) for what is true today.
 2. **Label demo as demo** until the rail is real (M-Pesa, mint, audit, release).
 3. **Do not advertise yield** until there is a distribution mechanism.
 4. **PRIVIUM surfaces stay out of the investor IA** until a developer-org story needs them.
+5. **Fuji only until a disclosed mainnet pilot.** Chain ID `43113`. Never mix Mainnet C-Chain (`43114`) into wallet prompts, explorers, or contract addresses.
+
+---
+
+## Avalanche Fuji integration
+
+BlockAcre’s chain is **Avalanche Fuji C-Chain**. This workstream is how mint, escrow, and the auditor stop being theater and become testnet transactions. It is the backbone of Phase 1; Phase 2 still runs here unless a mainnet pilot is explicitly scoped.
+
+### Target network
+
+| | Value |
+|---|---|
+| Network | Avalanche Fuji C-Chain |
+| Chain ID | `43113` (`0xa869`) |
+| RPC | `https://api.avax-test.network/ext/bc/C/rpc` |
+| Explorer | `https://testnet.snowtrace.io` |
+| Native gas | AVAX (faucet: [Core Fuji faucet](https://core.app/tools/faucet/)) |
+| Stablecoin | Deployed `MockUSDC` (6 decimals) until an official Fuji USDC is pinned |
+| Wallets | Avalanche Core, MetaMask with Fuji added |
+
+Do **not** use Mainnet (`43114` / `0xa86a` / `https://snowtrace.io`). The AI assistant and Hub now pin Fuji (`0xa869` / testnet Snowtrace).
+
+### Already in the repo
+
+- Solidity: `OnChainDeedLog`, `AgenticMilestoneEscrow`, `MockUSDC`
+- Compile: `node scripts/compile.cjs` → artifacts under `supabase/functions/avalanche/contracts/`
+- Deploy script: `scripts/deploy.py` (writes **placeholder** addresses unless `AVALANCHE_CHAIN_PRIVATE_KEY` is set)
+- Edge function: `supabase/functions/avalanche` — `deploy-usdc`, `deploy-deed`, `deploy-escrow`, `mint-deed`, `deposit-escrow`, `get-balance`, `get-status`
+- Agent: `scripts/agent/auditor_agent.py` talks to the Fuji RPC
+- Hub: wallet connect, Fuji subtitle, testnet Snowtrace links on release hashes
+
+### 1. Network and wallet
+
+- [x] Single shared config (`chainId`, RPC, explorer, faucet URL) imported by Hub, assistant, edge, and Python — no duplicated literals.
+- [x] On connect: `wallet_switchEthereumChain` / `wallet_addEthereumChain` for Fuji (`0xa869`), not Mainnet.
+- [x] Show network name + chain ID in the Hub header; block mint/audit if the wallet is on the wrong chain.
+- [x] Deep-link / copy-paste instructions for Core Wallet and MetaMask (Fuji RPC, chain ID, explorer).
+- [x] Fix AI assistant `AVALANCHE_CHAIN_ID` (`0xa86a` → `0xa869`) and explorer URLs (`snowtrace.io` → `testnet.snowtrace.io`).
+
+### 2. Keys, env, and roles
+
+- [x] Document three Fuji roles: **deployer** (compile + deploy), **minter** (edge `mint-deed`; deed `owner`), **agent** (escrow `agentAddress`).
+- [x] `AVALANCHE_CHAIN_PRIVATE_KEY` for deployer/minter; optional separate `AGENT_PRIVATE_KEY` so the auditor cannot mint.
+- [x] Edge secret + local `.env`; never commit keys. Fund deployer and agent from the Fuji faucet.
+- [x] `get-status` on Hub load: RPC reachable, chain ID `43113`, deployer AVAX balance, contract code at each `addresses.json` entry.
+- [x] Fail closed: if the key, RPC, or bytecode is missing, UI says **Simulation** and does not invent `0x…` hashes.
+
+### 3. Contract deployment (Fuji)
+
+- [x] `python scripts/deploy.py` with a funded key deploys `MockUSDC` + one `OnChainDeedLog` per listed property + `AgenticMilestoneEscrow`.
+- [x] Write real checksummed addresses to both `public/addresses.json` and `src/lib/addresses.json`.
+- [x] Constructor args: escrow `stablecoin` = MockUSDC, `developer` and `agentAddress` from env, not hardcoded placeholders.
+- [x] Verify (or at least link) each contract on [testnet Snowtrace](https://testnet.snowtrace.io).
+- [x] Record deploy tx hashes in a small `deployments/fuji.json` (addresses, block, txs, explorer URLs).
+- [ ] Optional: same deploy path via edge `deploy-*` actions for operators who should not run Python.
+
+### 4. Edge function (mint, deposit, balances)
+
+- [ ] Confirm `avalanche` is deployed with Fuji RPC + `AVALANCHE_CHAIN_PRIVATE_KEY`.
+- [x] Hub buy calls `mint-deed` only; surface the real `txHash` and link `https://testnet.snowtrace.io/tx/{hash}`.
+- [x] After mint, `get-balance` for the investor wallet on that deed token (18 decimals) — stop using `localStorage` as source of truth when Fuji is live.
+- [ ] Operator action: `deposit-escrow` to fund construction USDC; Hub escrow bar reads `totalDeposited` / `totalReleased` from the contract.
+- [x] `get-status` exposed in Settings or Hub: chain, RPC, deployer, AVAX balance, contract addresses.
+
+### 5. Hub and portfolio reads
+
+- [x] `balanceOf` for every property deed the user might hold; map **contract symbol → listing** (fix `BA-MAL-COVE` vs `BA-MAL`).
+- [x] Escrow widget: on-chain deposited / released / remaining; “Released” only after a Fuji receipt, not a timeout.
+- [x] Native AVAX balance from Fuji provider (already partially done).
+- [ ] Portfolio page lists deed + USDC balances from chain, with Snowtrace token/account links.
+- [x] Banner: **Avalanche Fuji (testnet) — not mainnet, not real KES settlement.**
+
+### 6. Auditor agent on Fuji
+
+- [x] Agent wallet = escrow `agentAddress`; funded with Fuji AVAX for gas.
+- [x] On approved audit, `releaseMilestone(amount, proofHash)` is broadcast to Fuji; log the real tx hash (no dummy key path when live).
+- [x] Hub tails `public/agent_logs.json` and treats `TX_SUCCESS` as confirmed only if the hash exists on testnet Snowtrace.
+- [x] Remove or clearly gate the in-browser `setTimeout` audit when Fuji mode is on.
+- [x] Dry-run flag: RAG only, no send, for demos without gas.
+
+### 7. Observability and ops
+
+- [x] One README “Fuji runbook”: faucet → env → compile → deploy → fund MockUSDC → deposit escrow → mint → agent release.
+- [x] Health check: RPC, chain ID, bytecode at deed/escrow/USDC, agent AVAX, escrow USDC.
+- [x] All in-app tx links use testnet Snowtrace.
+- [x] If RPC is down, Hub stays in simulation and says so.
+
+**Exit (Fuji integration):** With faucet AVAX and keys set, a wallet on Fuji can receive a minted deed and see an escrow release on [testnet Snowtrace](https://testnet.snowtrace.io). Wrong-chain wallets cannot complete the flow. No mainnet chain ID appears in the investor app.
 
 ---
 
@@ -37,17 +125,16 @@ Goal: a judge or first user can complete the Hub loop without hitting PRIVIUM.
 
 ## Phase 1 — Honest on-chain demo (Fuji)
 
-Goal: the same loop, but mint and escrow release are real Fuji transactions when a key is configured.
+Goal: the Hub loop from Phase 0, with mint and escrow release as real Fuji transactions. Execute the [Avalanche Fuji integration](#avalanche-fuji-integration) workstream, then:
 
-- [ ] Deploy `MockUSDC`, two (or four) `OnChainDeedLog`s, and `AgenticMilestoneEscrow` from `scripts/deploy.py`; stop shipping placeholder addresses as if live.
-- [ ] Wire Hub mint to `avalanche` `mint-deed` only; fail visibly if the function or key is missing.
-- [ ] Deposit construction USDC into escrow on-chain; Hub escrow bar reads `totalDeposited` / `totalReleased`.
-- [ ] Run `auditor_agent.py` against the live escrow; Hub tails `agent_logs.json` instead of `setTimeout` fiction.
-- [ ] Replace keyword-only approval with a structured checklist (milestone id, certified flag, inspector name, proof hash) parsed from the report.
-- [ ] Add a single property detail view (valuation, fractions left, yield *as estimate*, escrow status, documents).
-- [ ] Persist buys in Supabase (user, property, amount, tx hash) instead of only `localStorage`.
+- [x] Fuji config, wallet add/switch (`0xa869`), fail-closed mint, real `addresses.json` from `deploy.py`.
+- [x] Hub mint → `avalanche` `mint-deed` only; escrow bar and balances read the chain.
+- [x] `auditor_agent.py` releases on Fuji; Hub shows the Snowtrace receipt.
+- [x] Replace keyword-only approval with a structured checklist (milestone id, certified flag, inspector name, proof hash) parsed from the report.
+- [x] Property detail view (valuation, fractions left, yield *as estimate*, escrow status, documents).
+- [x] Persist buys in Supabase (user, property, amount, Fuji tx hash) instead of only `localStorage`.
 
-**Exit:** With `AVALANCHE_CHAIN_PRIVATE_KEY` set, a buy and a milestone release are visible on Snowtrace Fuji.
+**Exit:** With `AVALANCHE_CHAIN_PRIVATE_KEY` set, a buy and a milestone release are visible on [testnet Snowtrace](https://testnet.snowtrace.io). Apply `supabase/migrations/20260829_deed_purchases.sql` and deploy the `avalanche` function to complete the live loop.
 
 ---
 
@@ -89,7 +176,8 @@ Goal: the token is a claim on something a lawyer would recognize, and the busine
 - Secondary market for fractions (only after transfer rules exist).
 - Multi-property baskets.
 - County / inspector integrations (today: PDF/text in a folder).
-- Mainnet Avalanche C-Chain, Core wallet deep links, mobile.
+- Avalanche **Mainnet** C-Chain (`43114`) — only after a disclosed pilot; do not mix into Fuji config.
+- Core Wallet deep links and mobile Fuji connect.
 - PRIVIUM as a standalone treasury SaaS — only if BlockAcre does not need the codebase.
 
 ---
@@ -100,6 +188,7 @@ Goal: the token is a claim on something a lawyer would recognize, and the busine
 - Expanding payroll, org invites, or admin metrics for investors.
 - Advertising 14–16% yield as a product feature.
 - Autonomous mainnet releases from a hot agent key.
+- Pointing Core/MetaMask at Avalanche Mainnet (`43114`) while contracts live on Fuji.
 - Claiming “legal deeds” or “physical verification” in UI copy.
 
 ---
@@ -108,8 +197,10 @@ Goal: the token is a claim on something a lawyer would recognize, and the busine
 
 1. IA cleanup: nav, shortcuts, demo badges, landing sections, assistant copy.
 2. Hub correctness: symbols, per-property contracts, fee copy, fail-closed mint.
-3. Fuji deploy path: real addresses, escrow reads, agent-driven release.
-4. Persistence: Supabase holdings + property detail page.
-5. Payments + KYC spike (design partner, not full rail).
-6. Milestone schedule + human override on the escrow contract.
-7. Legal wrapper + yield (separate workstream from the app).
+3. **Fuji network layer:** shared chain config, wallet add/switch to `43113`, fix assistant mainnet chain ID, testnet Snowtrace links, Hub “Fuji / Simulation” banner.
+4. **Fuji deploy:** funded key → `deploy.py` → real `addresses.json` + `deployments/fuji.json`; verify on testnet Snowtrace.
+5. **Fuji app loop:** edge `mint-deed` / `get-balance` / `deposit-escrow`; Hub reads chain; agent `releaseMilestone` on Fuji.
+6. Persistence: Supabase holdings + property detail page (store Fuji tx hashes).
+7. Payments + KYC spike (design partner, not full rail).
+8. Milestone schedule + human override on the escrow contract.
+9. Legal wrapper + yield (separate workstream from the app).

@@ -15,8 +15,9 @@ import {
   Coins,
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
-import { BrowserProvider, Contract, JsonRpcSigner } from 'ethers';
+import { Contract, JsonRpcSigner } from 'ethers';
 import { PAYROLL_DISBURSER_ABI, TREASURY_VAULT_ABI, ERC20_ABI } from '../lib/abis';
+import { FUJI, connectFujiWallet, txExplorerUrl } from '../lib/fuji';
 
 // ──────────────── Types ────────────────
 
@@ -49,12 +50,10 @@ interface ChatMessage {
 
 // ──────────────── Constants ────────────────
 
-const AVALANCHE_CHAIN_ID = '0xa86a'; // 43114
-
 const WELCOME_MESSAGE: ChatMessage = {
   role: 'assistant',
   content:
-    "Welcome. I'm the **BlockAcre AI Auditor**, specializing in autonomous escrow audits and fractional real estate compliance on the Avalanche C-Chain.\n\nI can assist with:\n\n• **Milestone Document Audit** — Review construction progress reports using RAG via Chroma DB\n• **Escrow Verification** — Check compliance certificates and County inspector approvals\n• **On-Chain Milestone Release** — Authorize and trigger funding disbursements from the Agentic Escrow contract\n\nHow can I assist you with real estate tracking or progress audits today?",
+    "Welcome. I'm the **BlockAcre AI Auditor**, specializing in autonomous escrow audits and fractional real estate compliance on **Avalanche Fuji C-Chain** (chain ID 43113).\n\nI can assist with:\n\n• **Milestone Document Audit** — Review construction progress reports using RAG via Chroma DB\n• **Escrow Verification** — Check compliance certificates and County inspector approvals\n• **On-Chain Milestone Release** — Explain Fuji escrow status. Releases are signed by the auditor agent, not this chat.\n\nHow can I assist you with real estate tracking or progress audits today?",
 };
 
 const SUGGESTIONS = [
@@ -68,43 +67,11 @@ const FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL || 'https://mfxkgqrwwy
 
 // ──────────────── Wallet Helpers ────────────────
 
-/** Request wallet connection and return signer + address */
+/** Request wallet connection on Avalanche Fuji and return signer + address */
 async function connectWallet(): Promise<{ signer: JsonRpcSigner; address: string }> {
-  if (!window.ethereum) {
-    throw new Error('No wallet found. Please install Core or MetaMask browser extension.');
-  }
-
-  const provider = new BrowserProvider(window.ethereum);
-  const accounts: string[] = await provider.send('eth_requestAccounts', []);
-  if (!accounts || accounts.length === 0) {
-    throw new Error('Wallet connection was rejected.');
-  }
-
-  // Switch to Avalanche C-Chain if not already
-  const chainId = await provider.send('eth_chainId', []);
-  if (chainId.toLowerCase() !== AVALANCHE_CHAIN_ID) {
-    try {
-      await provider.send('wallet_switchEthereumChain', [{ chainId: AVALANCHE_CHAIN_ID }]);
-    } catch {
-      // Chain not added yet — try to add it
-      try {
-        await provider.send('wallet_addEthereumChain', [
-          {
-            chainId: AVALANCHE_CHAIN_ID,
-            chainName: 'Avalanche C-Chain',
-            nativeCurrency: { name: 'AVAX', symbol: 'AVAX', decimals: 18 },
-            rpcUrls: ['https://api.avax.network/ext/bc/C/rpc'],
-            blockExplorerUrls: ['https://snowtrace.io'],
-          },
-        ]);
-      } catch {
-        throw new Error('Please switch your wallet to Avalanche C-Chain to continue.');
-      }
-    }
-  }
-
+  const { provider, address } = await connectFujiWallet();
   const signer = await provider.getSigner();
-  return { signer, address: accounts[0] };
+  return { signer, address };
 }
 
 /** Execute a staged transaction via the user's connected wallet */
@@ -183,9 +150,7 @@ function StagedTransactionCard({
   }[action.type];
 
   const Icon = actionIcon || ArrowUpRight;
-  const snowtraceUrl = txHash
-    ? `https://snowtrace.io/tx/${txHash}`
-    : null;
+  const snowtraceUrl = txHash ? txExplorerUrl(txHash) : null;
 
   return (
     <div className="mt-3 overflow-hidden rounded-xl border border-privium-500/20 bg-surface-800/60">
@@ -492,7 +457,7 @@ export default function AIAssistantPage() {
         </div>
         <div>
           <h1 className="text-lg font-semibold text-surface-100">BlockAcre AI Auditor</h1>
-          <p className="text-xs text-surface-500">Escrow Auditor Agent • Avalanche C-Chain</p>
+          <p className="text-xs text-surface-500">Escrow Auditor Agent • {FUJI.name}</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {hasActions && (
@@ -580,7 +545,7 @@ export default function AIAssistantPage() {
             </Button>
           </div>
           <p className="mt-1.5 text-[10px] text-surface-600">
-            PRIVIUM AI produces draft transaction payloads for your review. Transactions require your explicit wallet signature.
+            BlockAcre AI produces explanations only. Milestone releases are signed by the auditor agent on Fuji, not this chat.
           </p>
         </div>
       </div>
