@@ -83,7 +83,7 @@ Do **not** use Mainnet (`43114` / `0xa86a` / `https://snowtrace.io`). The AI ass
 - [x] `balanceOf` for every property deed the user might hold; map **contract symbol → listing** (fix `BA-MAL-COVE` vs `BA-MAL`).
 - [x] Escrow widget: on-chain deposited / released / remaining; “Released” only after a Fuji receipt, not a timeout.
 - [x] Native AVAX balance from Fuji provider (already partially done).
-- [ ] Portfolio page lists deed + USDC balances from chain, with Snowtrace token/account links.
+- [x] Portfolio page lists deed + USDC balances from chain, with Snowtrace token/account links.
 - [x] Banner: **Avalanche Fuji (testnet) — not mainnet, not real KES settlement.**
 
 ### 6. Auditor agent on Fuji
@@ -142,10 +142,10 @@ Goal: the Hub loop from Phase 0, with mint and escrow release as real Fuji trans
 
 Goal: a real person can hold a fraction and understand what they own.
 
-- [ ] Property pages with photos, location, developer, milestone schedule, document list.
-- [ ] Portfolio: holdings, entry price, current implied value, escrow exposure, tx history.
+- [x] Property pages with photos, location, developer, milestone schedule, document list.
+- [x] Portfolio: holdings, entry price, current implied value, escrow exposure, tx history.
 - [ ] Payment: sandbox then real KES rail (M-Pesa STK or licensed partner). Show FX, fees, and min ticket before confirm.
-- [ ] Cap table: `availableFractions` decrements on mint; stop selling when sold out.
+- [x] Cap table: `availableFractions` decrements on mint; stop selling when sold out.
 - [ ] Investor KYC / wallet binding before mint.
 - [ ] Escrow milestones are on-chain (id, amount, status), not a single `releaseMilestone(amount)`.
 - [ ] Human override: pause agent, require second signature above a threshold, dispute window.

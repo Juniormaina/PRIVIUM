@@ -10,6 +10,7 @@ import {
 import { Button } from '../components/ui/button';
 import { AppShell } from '../components/layout/app-shell';
 import { FUJI } from '../lib/fuji';
+import { buildLiveEscrowContext } from '../lib/escrow-context';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -119,6 +120,7 @@ export default function AIAssistantPage() {
         },
         body: JSON.stringify({
           message: trimmed,
+          context: await buildLiveEscrowContext().catch(() => ''),
           history: messages
             .filter((m) => m !== WELCOME_MESSAGE)
             .map((m) => ({

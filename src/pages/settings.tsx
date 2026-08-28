@@ -3,16 +3,15 @@ import { AppShell } from '../components/layout/app-shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Select } from '../components/ui/select';
 import { Badge } from '../components/ui/badge';
 import { Avatar } from '../components/ui/avatar';
 import { useTheme } from '../providers/theme-provider';
 import { useAuth } from '../providers/auth-provider';
+import { useWallet } from '../providers/wallet-provider';
 import { useOrganization } from '../providers/organization-provider';
 import {
   useUpdateProfile,
   useChangePassword,
-  useUpdateOrgSettings,
 } from '../hooks/use-settings';
 import {
   useNotificationPreferences,
@@ -20,7 +19,10 @@ import {
   NOTIFICATION_TYPES,
   type NotificationType,
 } from '../hooks/use-notifications';
-import { cn } from '../lib/utils';
+import { FUJI, addressExplorerUrl, shortAddress } from '../lib/fuji';
+import { useFujiLive } from '../hooks/use-fuji';
+import { WalletButton } from '../components/wallet-button';
+import addresses from '../lib/addresses.json';
 import {
   Sun,
   Moon,
@@ -30,7 +32,6 @@ import {
   Globe,
   Palette,
   User,
-  Building2,
   Smartphone,
   Mail,
   Check,
@@ -39,11 +40,11 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 
-type SettingsTab = 'profile' | 'organization' | 'notifications' | 'security' | 'appearance';
+type SettingsTab = 'profile' | 'network' | 'notifications' | 'security' | 'appearance';
 
 const TABS: { id: SettingsTab; label: string; icon: typeof User }[] = [
   { id: 'profile', label: 'Profile', icon: User },
-  { id: 'organization', label: 'Organization', icon: Building2 },
+  { id: 'network', label: 'Wallet & network', icon: Globe },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'security', label: 'Security', icon: Shield },
   { id: 'appearance', label: 'Appearance', icon: Palette },
@@ -53,11 +54,12 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
   const { theme, toggleTheme, setTheme } = useTheme();
   const { profile } = useAuth();
-  const { currentOrganization, currentOrgId } = useOrganization();
+  const { address, isFuji, avaxBalance } = useWallet();
+  const { live, rpcOk, checking } = useFujiLive(addresses.AgenticMilestoneEscrow);
+  const { currentOrgId } = useOrganization();
 
   const updateProfile = useUpdateProfile();
   const changePassword = useChangePassword();
-  const updateOrgSettings = useUpdateOrgSettings();
 
   // Profile form
   const [fullName, setFullName] = useState(profile?.full_name || '');
@@ -69,12 +71,6 @@ export default function SettingsPage() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
-
-  // Org settings form
-  const [orgName, setOrgName] = useState(currentOrganization?.name || '');
-  const [orgSlug, setOrgSlug] = useState(currentOrganization?.slug || '');
-  const [industry, setIndustry] = useState((currentOrganization?.settings as Record<string, unknown>)?.industry as string || '');
-  const [orgSize, setOrgSize] = useState((currentOrganization?.settings as Record<string, unknown>)?.size as string || '');
 
   // Notification preferences
   const { data: preferences = [] } = useNotificationPreferences(currentOrgId ?? undefined);
@@ -96,16 +92,6 @@ export default function SettingsPage() {
     }
     changePassword.mutate({ currentPassword, newPassword });
   }, [changePassword, currentPassword, newPassword, confirmPassword]);
-
-  const handleSaveOrg = useCallback(() => {
-    if (!currentOrgId) return;
-    updateOrgSettings.mutate({
-      orgId: currentOrgId,
-      name: orgName,
-      slug: orgSlug,
-      settings: { industry, size: orgSize },
-    });
-  }, [updateOrgSettings, currentOrgId, orgName, orgSlug, industry, orgSize]);
 
   const getPref = (type: NotificationType) => {
     return preferences.find((p) => p.type === type);
@@ -277,133 +263,51 @@ export default function SettingsPage() {
             )}
           </div>
 
-          {/* ORGANIZATION PANEL */}
+          {/* NETWORK PANEL */}
           <div
             role="tabpanel"
-            id="settings-panel-organization"
-            aria-labelledby="settings-tab-organization"
-            hidden={activeTab !== 'organization'}
+            id="settings-panel-network"
+            aria-labelledby="settings-tab-network"
+            hidden={activeTab !== 'network'}
           >
-            {activeTab === 'organization' && (
+            {activeTab === 'network' && (
               <div className="grid gap-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Organization Profile</CardTitle>
-                    <CardDescription>Manage your organization details</CardDescription>
+                    <CardTitle>Avalanche Fuji</CardTitle>
+                    <CardDescription>Chain {FUJI.chainId} · buys and escrow settle here, not mainnet</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex items-center gap-4 pb-2">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-privium-500/10">
-                        <Building2 className="h-7 w-7 text-privium-400" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-surface-200">
-                          {currentOrganization?.name || 'Organization'}
-                        </p>
-                        <p className="text-xs text-surface-500">
-                          {currentOrganization?.tier ? `${currentOrganization.tier} plan` : 'Free plan'}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Input
-                        label="Organization name"
-                        value={orgName}
-                        onChange={(e) => setOrgName(e.target.value)}
-                        placeholder="BlockAcre"
-                      />
-                      <Input
-                        label="Slug"
-                        value={orgSlug}
-                        onChange={(e) => setOrgSlug(e.target.value)}
-                        placeholder="privium"
-                        hint="Used in URLs"
-                      />
-                      <Select
-                        label="Industry"
-                        value={industry}
-                        onChange={(e) => setIndustry(e.target.value)}
-                        options={[
-                          { value: '', label: 'Select industry' },
-                          { value: 'fintech', label: 'Fintech' },
-                          { value: 'defi', label: 'DeFi / Crypto' },
-                          { value: 'enterprise', label: 'Enterprise' },
-                          { value: 'startup', label: 'Startup' },
-                          { value: 'other', label: 'Other' },
-                        ]}
-                      />
-                      <Select
-                        label="Organization size"
-                        value={orgSize}
-                        onChange={(e) => setOrgSize(e.target.value)}
-                        options={[
-                          { value: '', label: 'Select size' },
-                          { value: '1-10', label: '1-10 employees' },
-                          { value: '11-50', label: '11-50 employees' },
-                          { value: '51-200', label: '51-200 employees' },
-                          { value: '201-1000', label: '201-1000 employees' },
-                          { value: '1000+', label: '1000+ employees' },
-                        ]}
-                      />
-                    </div>
-                    <div className="flex justify-end pt-2">
-                      <Button
-                        onClick={handleSaveOrg}
-                        disabled={updateOrgSettings.isPending}
-                      >
-                        {updateOrgSettings.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Save className="h-4 w-4" />
-                        )}
-                        Save changes
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Billing & Plan</CardTitle>
-                    <CardDescription>Manage your subscription and billing</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between rounded-lg border border-border p-4">
-                      <div>
-                        <p className="text-sm font-medium text-surface-200">
-                          Current Plan
-                        </p>
-                        <p className="text-xs text-surface-500 mt-1">
-                          {currentOrganization?.tier
-                            ? `${currentOrganization.tier.charAt(0).toUpperCase() + currentOrganization.tier.slice(1)} plan`
-                            : 'Free plan'}
-                        </p>
-                      </div>
-                      <Badge variant="info" size="sm">
-                        {currentOrganization?.tier || 'Free'}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <WalletButton />
+                      <Badge variant={live ? 'success' : 'warning'} className="border-none">
+                        {checking ? 'Checking…' : live ? 'Contracts live' : rpcOk ? 'RPC ok, contracts not deployed' : 'RPC unreachable'}
                       </Badge>
                     </div>
-                    <div className="flex items-center justify-between rounded-lg border border-border p-4">
-                      <div>
-                        <p className="text-sm font-medium text-surface-200">Payment Method</p>
-                        <p className="text-xs text-surface-500 mt-1">No payment method on file</p>
+                    <div className="grid gap-3 text-sm sm:grid-cols-2">
+                      <div className="rounded-lg border border-surface-800 px-3 py-2">
+                        <p className="text-[10px] uppercase text-surface-500">Wallet</p>
+                        {address ? (
+                          <a href={addressExplorerUrl(address)} target="_blank" rel="noreferrer" className="font-mono text-privium-400">
+                            {shortAddress(address)} {isFuji ? '· Fuji' : '· wrong chain'}
+                          </a>
+                        ) : (
+                          <p className="text-surface-400">Not connected</p>
+                        )}
                       </div>
-                      <Button variant="outline" size="sm">Add</Button>
+                      <div className="rounded-lg border border-surface-800 px-3 py-2">
+                        <p className="text-[10px] uppercase text-surface-500">AVAX</p>
+                        <p className="font-semibold text-surface-100">{avaxBalance}</p>
+                      </div>
                     </div>
-                    <div className="rounded-lg bg-surface-800/50 p-4">
-                      <div className="flex items-start gap-3">
-                        <AlertTriangle className="h-5 w-5 text-warning-light flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-medium text-surface-200">Plan Features</p>
-                          <p className="text-xs text-surface-500 mt-1">
-                            Upgrade to unlock multi-signature wallets, custom approval workflows,
-                            API access, and priority support.
-                          </p>
-                        </div>
-                      </div>
-                      <Button variant="outline" size="sm" className="mt-3">
-                        View Plans
-                      </Button>
+                    <div className="flex flex-wrap gap-3 text-xs">
+                      <a href={FUJI.faucetUrl} target="_blank" rel="noreferrer" className="text-privium-400 underline">
+                        Fuji AVAX faucet
+                      </a>
+                      <a href={FUJI.explorerUrl} target="_blank" rel="noreferrer" className="text-privium-400 underline">
+                        Testnet Snowtrace
+                      </a>
+                      <span className="text-surface-500 font-mono">{FUJI.rpcUrl}</span>
                     </div>
                   </CardContent>
                 </Card>

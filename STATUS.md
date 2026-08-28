@@ -1,9 +1,9 @@
 # Status
 
 **Product:** BlockAcre (customer-facing) on a PRIVIUM platform shell  
-**Date:** 28 August 2026  
+**Date:** 29 August 2026  
 **Environment:** Avalanche Fuji C-Chain + local simulation  
-**Verdict:** Convincing one-screen demo. Not yet one product.
+**Verdict:** Investor IA is one product. Mint/escrow wait on a live Fuji deploy and edge secrets.
 
 This file is a snapshot of what ships today. See [ROADMAP.md](./ROADMAP.md) for what to build next.
 
@@ -19,7 +19,7 @@ Two products share this repo:
 | **Visible as** | Landing, Hub, README, brand copy | Database, most routes, AI backend, CSS tokens |
 | **User** | Diaspora / retail investor | Finance admin inside an organization |
 
-The landing page and dashboard sell BlockAcre. Sidebar labels have been partially renamed (`Properties`, `My Portfolio`, `Agentic Escrow`) but the pages behind them are still PRIVIUM in several places.
+The landing, Hub, portfolio, property pages, and escrow assistant are BlockAcre. PRIVIUM org/payroll/admin stay in the repo but are hidden from investor nav (those routes redirect to the Hub).
 
 ---
 
@@ -31,46 +31,44 @@ Legend: **Done** = works as claimed · **Demo** = scripted / mocked · **Partial
 
 | Area | Status | Notes |
 |---|---|---|
-| Landing / positioning | Partial | Hero + 6 feature cards. Nav targets `#escrow` and `#properties` do not exist. |
-| Auth (email, Google, GitHub) | Done | Supabase auth. Guest / protected routes work. |
-| Property catalog | Partial | 4 properties in `src/lib/properties.ts`. No dedicated property pages. Two properties share the same deed contract address. |
-| Wallet connect (Core / MetaMask) | Demo | Connects and reads AVAX. Deed balance fetch falls back to `localStorage` if contracts are not live. |
-| M-Pesa STK → USDC → mint | Demo | Timed UI steps. Edge function `mint-deed` is attempted; on failure a random `0x…` hash is shown and the buy still “succeeds.” |
-| Fractional deed tokens | Partial | `OnChainDeedLog` is a mintable ERC-20 with property metadata. Not a legal deed. Owner can mint freely. |
-| Portfolio (“My Portfolio”) | Partial | Route `/treasury` is still org treasury (operating / reserve / payroll accounts). Empty state talks about organization funds. |
-| Hub token balances | Broken | Mint writes symbols like `BA-MAL-COVE`; stored balances use `BA-MAL` / `BA-WAT`. Can show `NaN` after a “successful” buy. |
-| Yield / distributions | Missing | 14–16% APY is marketing copy only. No rent, NAV, or payout flow. |
+| Landing | Done | Features, `#escrow`, `#properties`. Wallet sign-in. Listings link into property pages. No APY ads. |
+| Auth | Partial | Email / Google / GitHub work. Wallet sign-in is in the UI; needs Web3 provider or `wallet-auth` deployed. |
+| Property catalog | Done | 4 listings, unique deed addresses, developer, milestone schedule, documents. Cap remaining from on-chain supply. |
+| Property page | Done | Buy on Fuji (same path as Hub), schedule vs escrow pool, openable Malindi report. Sold-out when mint hits the cap. |
+| Wallet connect | Done | Fuji add/switch. Header + Hub. Fail-closed if wrong chain. |
+| Buy (approve → escrow → mint) | Partial | Wallet-signed path is wired. Blocked until contracts are live and `avalanche` has `AVALANCHE_CHAIN_PRIVATE_KEY`. |
+| Fractional deed tokens | Partial | ERC-20 share records, not a Kenyan title. |
+| Portfolio | Done | On-chain balances, cost basis from recorded buys, implied value at listed $/share, ERC-20 transfer. |
+| Hub balances | Done | Keys match contract symbols. Remaining shares from `totalSupply`. |
+| Yield / distributions | Missing | Intentionally not advertised. |
 | KYC / accreditation | Missing | Any signed-in user can enter the Hub. |
 
 ### Agentic escrow
 
 | Area | Status | Notes |
 |---|---|---|
-| Escrow contract | Partial | `AgenticMilestoneEscrow` holds mock USDC; `releaseMilestone` is `onlyAgent`. Fees (1.5% + 1.0% + 0.5%) are taken **on every release**, not as the README fee schedule describes. |
-| On-chain deploy | Demo | `scripts/deploy.py` writes placeholder addresses unless `AVALANCHE_CHAIN_PRIVATE_KEY` is set. Current `addresses.json` values are simulation placeholders. |
-| Python RAG auditor | Demo | Ingests `.txt` reports into Chroma, then keyword-matches `"100% complete"` / `"certified"` / `"no outstanding structural defects"`. |
-| In-browser audit button | Demo | `setTimeout` log stream + hardcoded IPFS proof hash. Does not call the Python agent or the contract. |
-| Agent logs in Hub | Demo | Polls `public/agent_logs.json` every 3s, or appends mock logs in the client. |
-| Independent site verification | Missing | Documents are developer-supplied. Agent key can drain escrow if checks pass. Owner can rotate the agent. |
+| Escrow contract | Partial | Single `releaseMilestone` pool. 3% to owner on each release. |
+| On-chain deploy | Demo | Placeholders until `deploy.py` runs with a funded key. |
+| Python RAG auditor | Partial | Structured checklist; dry-run unless agent key is live. |
+| Hub escrow widget | Done | Reads `totalDeposited` / `totalReleased`. Fake hashes hidden. |
+| Agent logs in Hub | Done | Tails `public/agent_logs.json`; fake hashes filtered. |
+| Independent site verification | Missing | Documents are developer-supplied. |
 
 ### AI assistant
 
 | Area | Status | Notes |
 |---|---|---|
-| Chat UI | Partial | Branded as BlockAcre AI Auditor. Suggestions are real-estate. Footer still says PRIVIUM. |
-| Backend copilot | Partial | `supabase/functions/ai-assistant` system prompt is PRIVIUM payroll/treasury. Stages `PayrollDisburser` / `TreasuryVault` payloads, not escrow releases. |
-| Wallet-signed execution | Partial | Frontend can prompt a wallet signature for staged payroll/vault actions — the wrong domain for an investor auditor. |
+| Chat UI | Done | Escrow-only. No staged payroll/vault txs. |
+| Backend | Partial | Escrow system prompt. Needs `ai-assistant` redeploy. Chat now sends a live Fuji snapshot (deposited/released/supply). |
+| Releases | Done | Chat cannot move funds. Auditor agent signs on Fuji. |
 
 ### Platform shell (PRIVIUM leftover)
 
 | Area | Status | Notes |
 |---|---|---|
-| Organizations, roles, invites, departments | Done | Unused by the investor story. Settings still include org profile. |
-| Treasury accounts, transfers, approvals | Done | Linked from sidebar as “My Portfolio.” |
-| Payroll cycles | Done | Hidden from sidebar; still routed at `/payroll`. `Ctrl+P` opens it. |
-| Admin console | Done | Still in the sidebar. Org/user/audit-log admin, not property admin. |
-| Notifications | Done | Types include transfer, payroll, approval, invite. |
-| Keyboard shortcuts | Partial | `Ctrl+T` / `Ctrl+P` / `o` fight browser defaults and leak PRIVIUM routes. |
+| Organizations, payroll, admin | Hidden | Routes redirect to Hub. Code kept. |
+| Settings | Partial | Profile / Fuji network / notifications / security / appearance. Org tab removed from investor settings. |
+| Notifications | Done | Still org-typed under the hood. |
 
 ---
 

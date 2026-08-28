@@ -248,9 +248,10 @@ export default function LandingPage() {
           </div>
           <div className="grid gap-6 sm:grid-cols-2">
             {PROPERTIES_LIST.map((prop) => (
-              <div
+              <Link
                 key={prop.id}
-                className="overflow-hidden rounded-xl border border-surface-800 bg-surface-900/30"
+                to={`/properties/${prop.id}`}
+                className="overflow-hidden rounded-xl border border-surface-800 bg-surface-900/30 hover:border-blockacre-500/40 block"
               >
                 <div className="h-24 relative" style={{ background: prop.image }}>
                   <div className="absolute inset-0 bg-gradient-to-t from-surface-950/80 to-transparent" />
@@ -262,9 +263,9 @@ export default function LandingPage() {
                 <div className="p-5">
                   <h3 className="text-lg font-semibold text-surface-100">{prop.name}</h3>
                   <p className="mt-1 text-sm text-surface-400">{prop.location}</p>
-                  <p className="mt-3 text-xs text-surface-500">{prop.milestone}</p>
+                  <p className="mt-3 text-xs text-surface-500">{prop.milestones[0]?.title}</p>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
           <div className="mt-10 text-center">

@@ -11,6 +11,7 @@ interface ChatMessage {
 interface RequestBody {
   message: string;
   history?: Omit<ChatMessage, "system">[];
+  context?: string;
 }
 
 interface OpenAIChoice {
@@ -66,14 +67,17 @@ Deno.serve(async (req: Request) => {
     if (!apiKey) {
       return new Response(JSON.stringify({ error: "AI service not configured" }), { status: 503, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
     }
-    const { message, history = [] }: RequestBody = await req.json();
+    const { message, history = [], context }: RequestBody = await req.json();
     if (!message || typeof message !== "string" || message.trim().length === 0) {
       return new Response(JSON.stringify({ error: "Message is required" }), { status: 400, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
     }
+    const userContent = context && context.trim().length > 0
+      ? `Live on-chain snapshot (treat as facts; do not invent other balances):\n${context}\n\nInvestor question:\n${message}`
+      : message;
     const messages: ChatMessage[] = [
       { role: "system", content: SYSTEM_PROMPT },
       ...history.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
-      { role: "user", content: message },
+      { role: "user", content: userContent },
     ];
     const openaiResponse = await fetch(OPENAI_API_URL, {
       method: "POST",

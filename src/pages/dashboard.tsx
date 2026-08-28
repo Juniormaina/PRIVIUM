@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
-import { useAuth } from '../providers/auth-provider';
 import { useWallet } from '../providers/wallet-provider';
 import { AppShell } from '../components/layout/app-shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
-import { mintDeed, mintUsdc } from '../lib/avalanche';
 import {
   FUJI,
   addressExplorerUrl,
@@ -15,10 +12,9 @@ import {
   shortAddress,
   txExplorerUrl,
 } from '../lib/fuji';
-import { approveToken, depositToEscrow } from '../lib/wallet-tx';
-import { recordDeedPurchase } from '../lib/holdings';
-import { PROPERTY_DATA, PROPERTIES_LIST } from '../lib/properties';
-import { emptyBalances, readDeedBalances, readEscrow, useFujiLive, type EscrowSnapshot } from '../hooks/use-fuji';
+import { PROPERTY_DATA, PROPERTIES_LIST, isSoldOut, remainingShares } from '../lib/properties';
+import { emptyBalances, readAllDeedSupplies, readDeedBalances, readEscrow, useFujiLive, type EscrowSnapshot } from '../hooks/use-fuji';
+import { useBuy } from '../hooks/use-buy';
 import addresses from '../lib/addresses.json';
 import {
   Loader2,
@@ -52,21 +48,19 @@ interface AgentLog {
   };
 }
 
-type BuyStep = 'idle' | 'working' | 'success' | 'error';
-
 export default function DashboardPage() {
-  const { session, user } = useAuth();
-  const { address, isFuji, connect, refreshBalance } = useWallet();
+  const { address, isFuji, refreshBalance } = useWallet();
   const escrowAddress = addresses.AgenticMilestoneEscrow;
   const { live, rpcOk, checking, refresh: refreshLive } = useFujiLive(escrowAddress);
 
   const [tokenBalances, setTokenBalances] = useState<Record<string, string>>(emptyBalances);
+  const [supplies, setSupplies] = useState<Record<string, number | null>>({});
   const [selectedProperty, setSelectedProperty] = useState<keyof typeof PROPERTY_DATA>('malindi');
   const [usdcAmount, setUsdcAmount] = useState('50');
-  const [buyStep, setBuyStep] = useState<BuyStep>('idle');
-  const [buyPhase, setBuyPhase] = useState('');
-  const [buyError, setBuyError] = useState('');
-  const [txHashes, setTxHashes] = useState<{ approve?: string; deposit?: string; mint?: string; faucet?: string }>({});
+
+  const currentProperty = PROPERTY_DATA[selectedProperty];
+  const minted = supplies[currentProperty.id] ?? null;
+  const buy = useBuy(live, tokenBalances.USDC || '0.00', minted);
 
   const [escrow, setEscrow] = useState<EscrowSnapshot | null>(null);
   const [releaseTxHash, setReleaseTxHash] = useState('');
@@ -85,6 +79,7 @@ export default function DashboardPage() {
     }
     try {
       setEscrow(await readEscrow(escrowAddress));
+      setSupplies(await readAllDeedSupplies());
     } catch {
       setEscrow(null);
     }
@@ -119,78 +114,10 @@ export default function DashboardPage() {
 
   const handleBuy = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!address) {
-      await connect();
-      return;
-    }
-    if (!isFuji) {
-      toast.error(`Switch your wallet to ${FUJI.name}.`);
-      return;
-    }
-    const amount = parseFloat(usdcAmount);
-    const property = PROPERTY_DATA[selectedProperty];
-    if (Number.isNaN(amount) || amount < property.minUsdc) {
-      toast.error(`Minimum buy is ${property.minUsdc} USDC.`);
-      return;
-    }
-    if (!session?.access_token) {
-      toast.error('Sign in is required to mint deeds.');
-      return;
-    }
-    if (!live) {
-      toast.error('Fuji contracts are not live. Deploy first.');
-      return;
-    }
-
-    const amountStr = amount.toFixed(2);
-    setBuyError('');
-    setBuyStep('working');
-    setTxHashes({});
-
-    try {
-      const usdcBal = parseFloat(tokenBalances.USDC || '0');
-      if (usdcBal < amount) {
-        setBuyPhase('Minting testnet mUSDC to your wallet…');
-        const faucet = await mintUsdc(session.access_token, addresses.MockUSDC, address, amountStr);
-        if (isFakeTxHash(faucet.txHash)) throw new Error('Faucet mint did not return a Fuji hash.');
-        setTxHashes((h) => ({ ...h, faucet: faucet.txHash }));
-      }
-
-      setBuyPhase('Approve mUSDC — confirm in your wallet');
-      const approveHash = await approveToken(addresses.MockUSDC, escrowAddress, amountStr, 6);
-      setTxHashes((h) => ({ ...h, approve: approveHash }));
-
-      setBuyPhase('Deposit to escrow — confirm in your wallet');
-      const depositHash = await depositToEscrow(escrowAddress, amountStr);
-      setTxHashes((h) => ({ ...h, deposit: depositHash }));
-
-      setBuyPhase('Minting deed shares to your wallet…');
-      const mint = await mintDeed(session.access_token, property.address, address, amountStr);
-      if (isFakeTxHash(mint.txHash)) throw new Error('Mint did not return a Fuji hash.');
-      setTxHashes((h) => ({ ...h, mint: mint.txHash }));
-
-      await recordDeedPurchase({
-        user_id: user?.id || session.user.id,
-        property_id: property.id,
-        symbol: property.symbol,
-        deed_address: property.address,
-        wallet_address: address,
-        kes_amount: 0,
-        shares: amountStr,
-        tx_hash: mint.txHash,
-      });
-      await refreshChain(address);
-      setBuyStep('success');
-      toast.success('Buy settled on Fuji');
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Buy failed.';
-      setBuyError(message);
-      setBuyStep('error');
-      toast.error(message);
-    }
+    const ok = await buy.execute(currentProperty, parseFloat(usdcAmount));
+    if (ok) await refreshChain(address ?? undefined);
   };
 
-  const currentProperty = PROPERTY_DATA[selectedProperty];
   const deposited = escrow?.deposited ?? '0.00';
   const released = escrow?.released ?? '0.00';
   const remaining = escrow?.remaining ?? '0.00';
@@ -251,8 +178,12 @@ export default function DashboardPage() {
                       <p className="font-semibold text-surface-200">{prop.location}</p>
                     </div>
                     <div>
-                      <span className="text-surface-500 text-xs uppercase font-medium">Min buy</span>
-                      <p className="font-semibold text-surface-200">{prop.minUsdc} mUSDC</p>
+                      <span className="text-surface-500 text-xs uppercase font-medium">Listed left</span>
+                      <p className="font-semibold text-surface-200">
+                        {remainingShares(prop, supplies[prop.id] ?? null) === null
+                          ? '—'
+                          : remainingShares(prop, supplies[prop.id] ?? null)!.toLocaleString()}
+                      </p>
                     </div>
                     <div>
                       <span className="text-surface-500 text-xs uppercase font-medium">Valuation</span>
@@ -293,10 +224,10 @@ export default function DashboardPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {buyStep === 'idle' || buyStep === 'error' ? (
+              {buy.step === 'idle' || buy.step === 'error' ? (
                 <form onSubmit={handleBuy} className="space-y-4">
-                  {buyStep === 'error' && (
-                    <p className="text-xs text-danger bg-danger/10 border border-danger/20 rounded-lg p-2">{buyError}</p>
+                  {buy.step === 'error' && (
+                    <p className="text-xs text-danger bg-danger/10 border border-danger/20 rounded-lg p-2">{buy.error}</p>
                   )}
                   <div>
                     <label className="block text-xs font-semibold text-surface-400 uppercase mb-1">Property</label>
@@ -323,10 +254,21 @@ export default function DashboardPage() {
                     />
                     <p className="text-[10px] text-surface-500 mt-1">
                       Min {currentProperty.minUsdc} USDC · 1 USDC = 1 {currentProperty.symbol} share
+                      {remainingShares(currentProperty, minted) !== null
+                        ? ` · ${remainingShares(currentProperty, minted)!.toLocaleString()} left`
+                        : ''}
                     </p>
                   </div>
-                  <Button type="submit" disabled={!live} className="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold">
-                    {address ? 'Sign buy on Fuji' : 'Connect wallet to buy'}
+                  <Button
+                    type="submit"
+                    disabled={!live || isSoldOut(currentProperty, minted)}
+                    className="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold"
+                  >
+                    {!buy.address
+                      ? 'Connect wallet to buy'
+                      : isSoldOut(currentProperty, minted)
+                        ? 'Sold out'
+                        : 'Sign buy on Fuji'}
                   </Button>
                   {!live && (
                     <p className="text-[10px] text-center text-amber-500 flex items-center justify-center gap-1">
@@ -334,10 +276,10 @@ export default function DashboardPage() {
                     </p>
                   )}
                 </form>
-              ) : buyStep === 'working' ? (
+              ) : buy.step === 'working' ? (
                 <div className="py-6 flex flex-col items-center text-center space-y-3">
                   <Loader2 className="h-8 w-8 text-privium-400 animate-spin" />
-                  <p className="text-sm text-white font-medium">{buyPhase}</p>
+                  <p className="text-sm text-white font-medium">{buy.phase}</p>
                   <p className="text-xs text-surface-500">Do not close the wallet popup.</p>
                 </div>
               ) : (
@@ -346,14 +288,14 @@ export default function DashboardPage() {
                     <Check className="h-6 w-6" />
                   </div>
                   <h4 className="font-semibold text-white">Settled on Fuji</h4>
-                  {Object.entries(txHashes).map(([k, hash]) => (
+                  {Object.entries(buy.hashes).map(([k, hash]) => (
                     hash ? (
                       <a key={k} href={txExplorerUrl(hash)} target="_blank" rel="noreferrer" className="block font-mono text-[10px] text-privium-400 truncate">
                         {k}: {hash}
                       </a>
                     ) : null
                   ))}
-                  <Button size="sm" onClick={() => setBuyStep('idle')} className="mt-2 bg-surface-800 text-white">
+                  <Button size="sm" onClick={() => buy.reset()} className="mt-2 bg-surface-800 text-white">
                     Buy again
                   </Button>
                 </div>

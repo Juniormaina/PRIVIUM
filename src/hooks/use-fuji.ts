@@ -111,4 +111,25 @@ export async function readEscrow(escrowAddress: string): Promise<EscrowSnapshot 
   };
 }
 
+export async function readDeedSupply(address: string): Promise<number | null> {
+  if (!(await contractHasCode(address))) return null;
+  try {
+    const contract = new Contract(address, ON_CHAIN_DEED_LOG_ABI, getFujiRpcProvider());
+    const supply = await contract.totalSupply();
+    return Number(formatUnits(supply, 18));
+  } catch {
+    return null;
+  }
+}
+
+export async function readAllDeedSupplies(): Promise<Record<string, number | null>> {
+  const next: Record<string, number | null> = {};
+  await Promise.all(
+    PROPERTIES_LIST.map(async (prop) => {
+      next[prop.id] = await readDeedSupply(prop.address);
+    }),
+  );
+  return next;
+}
+
 export { emptyBalances };

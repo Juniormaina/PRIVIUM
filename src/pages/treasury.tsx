@@ -9,7 +9,7 @@ import { Button } from '../components/ui/button';
 import { useWallet } from '../providers/wallet-provider';
 import { useAuth } from '../providers/auth-provider';
 import { PROPERTIES_LIST } from '../lib/properties';
-import { emptyBalances, readDeedBalances } from '../hooks/use-fuji';
+import { emptyBalances, readDeedBalances, readEscrow } from '../hooks/use-fuji';
 import { transferDeed } from '../lib/wallet-tx';
 import { listDeedPurchases, type DeedPurchase } from '../lib/holdings';
 import { addressExplorerUrl, shortAddress, txExplorerUrl, FUJI } from '../lib/fuji';
@@ -25,6 +25,7 @@ export default function TreasuryPage() {
   const [sendAmount, setSendAmount] = useState('');
   const [sending, setSending] = useState(false);
   const [purchases, setPurchases] = useState<DeedPurchase[]>([]);
+  const [escrowLeft, setEscrowLeft] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!address) {
@@ -35,6 +36,8 @@ export default function TreasuryPage() {
     try {
       setBalances(await readDeedBalances(address));
       await refreshBalance(address);
+      const snap = await readEscrow(PROPERTIES_LIST[0]?.escrow ?? '');
+      setEscrowLeft(snap?.remaining ?? null);
     } finally {
       setLoading(false);
     }
@@ -107,7 +110,7 @@ export default function TreasuryPage() {
       </Card>
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-4">
               <Card className="border-surface-800 bg-surface-900/40">
                 <CardContent className="p-4">
                   <p className="text-[10px] uppercase text-surface-500">AVAX</p>
@@ -128,6 +131,13 @@ export default function TreasuryPage() {
                   </a>
           </CardContent>
         </Card>
+              <Card className="border-surface-800 bg-surface-900/40">
+                <CardContent className="p-4">
+                  <p className="text-[10px] uppercase text-surface-500">Escrow remaining</p>
+                  <p className="text-2xl font-semibold text-white">{escrowLeft ?? '—'}</p>
+                  <p className="text-[10px] text-surface-500">mUSDC still locked</p>
+          </CardContent>
+        </Card>
       </div>
 
             <Card className="border-surface-800 bg-surface-900/40">
@@ -136,7 +146,13 @@ export default function TreasuryPage() {
                 <CardDescription>balanceOf on each OnChainDeedLog</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
-                {PROPERTIES_LIST.map((p) => (
+                {PROPERTIES_LIST.map((p) => {
+                  const shares = parseFloat(balances[p.symbol] || '0');
+                  const basis = purchases
+                    .filter((row) => row.symbol === p.symbol)
+                    .reduce((sum, row) => sum + parseFloat(row.shares) * p.pricePerFraction, 0);
+                  const implied = shares * p.pricePerFraction;
+                  return (
                   <Link
                     key={p.id}
                     to={`/properties/${p.id}`}
@@ -145,10 +161,16 @@ export default function TreasuryPage() {
             <div>
                       <p className="text-sm font-medium text-white">{p.name}</p>
                       <p className="text-xs text-surface-500 font-mono">{p.symbol}</p>
+                      {shares > 0 && (
+                        <p className="text-[10px] text-surface-500 mt-0.5">
+                          Cost ${basis.toFixed(0)} · implied ${implied.toFixed(0)} at ${p.pricePerFraction}/share
+                        </p>
+                      )}
             </div>
                     <p className="text-lg font-semibold text-privium-400">{balances[p.symbol] || '0.00'}</p>
                   </Link>
-                ))}
+                  );
+                })}
                 {holdings.length === 0 && (
                   <p className="text-xs text-surface-500">No shares yet. Buy from the Hub with a wallet signature.</p>
             )}
