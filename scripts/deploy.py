@@ -28,9 +28,9 @@ def load_fuji_config():
     return defaults
 
 FUJI = load_fuji_config()
-FUJI_RPC_URL = FUJI["rpcUrl"]
-FUJI_CHAIN_ID = int(FUJI["chainId"])
-EXPLORER = FUJI.get("explorerUrl", "https://testnet.snowtrace.io")
+FUJI_RPC_URL = os.getenv("VITE_AVALANCHE_RPC_URL") or FUJI["rpcUrl"]
+FUJI_CHAIN_ID = int(os.getenv("VITE_AVALANCHE_CHAIN_ID") or FUJI["chainId"])
+EXPLORER = os.getenv("VITE_AVALANCHE_EXPLORER_URL") or FUJI.get("explorerUrl", "https://testnet.snowtrace.io")
 
 PRIVATE_KEY = os.getenv("AVALANCHE_CHAIN_PRIVATE_KEY")
 
@@ -118,19 +118,22 @@ def deploy_contract(name, *args):
     nonce = w3.eth.get_transaction_count(deployer_address)
     gas_price = w3.eth.gas_price
 
+    try:
+        gas_estimate = contract.constructor(*args).estimate_gas({
+            'from': deployer_address
+        })
+        gas = int(gas_estimate * 1.2)
+    except Exception as e:
+        print(f"[!] Gas estimation failed: {e}. Using default 3,000,000 gas.")
+        gas = 3000000
+
     tx_data = contract.constructor(*args).build_transaction({
         'from': deployer_address,
         'nonce': nonce,
         'gasPrice': gas_price,
         'chainId': chain_id,
+        'gas': gas,
     })
-
-    try:
-        gas_estimate = w3.eth.estimate_gas(tx_data)
-        tx_data['gas'] = int(gas_estimate * 1.2)
-    except Exception as e:
-        print(f"[!] Gas estimation failed: {e}. Using default 3,000,000 gas.")
-        tx_data['gas'] = 3000000
 
     signed_tx = w3.eth.account.sign_transaction(tx_data, PRIVATE_KEY)
     raw = getattr(signed_tx, "raw_transaction", getattr(signed_tx, "rawTransaction", None))
@@ -175,7 +178,17 @@ def main():
     addresses["OnChainDeedLog_Malindi"] = addresses["OnChainDeedLog_MalindiCove"]
     addresses["OnChainDeedLog_Watamu"] = addresses["OnChainDeedLog_WatamuHeights"]
 
-    agent_key = os.getenv("AGENT_PRIVATE_KEY") or PRIVATE_KEY
+    raw_agent_key = os.getenv("AGENT_PRIVATE_KEY")
+    is_valid_hex = False
+    if raw_agent_key:
+        clean_key = raw_agent_key[2:] if raw_agent_key.startswith("0x") else raw_agent_key
+        if len(clean_key) == 64:
+            try:
+                int(clean_key, 16)
+                is_valid_hex = True
+            except ValueError:
+                pass
+    agent_key = raw_agent_key if is_valid_hex else PRIVATE_KEY
     agent_address = w3.eth.account.from_key(agent_key).address
     developer_address = os.getenv("DEVELOPER_ADDRESS") or deployer_address
 

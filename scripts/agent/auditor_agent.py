@@ -58,11 +58,26 @@ FUJI_RPC_URL = FUJI["rpcUrl"]
 FUJI_CHAIN_ID = int(FUJI["chainId"])
 FUJI_EXPLORER = FUJI.get("explorerUrl", "https://testnet.snowtrace.io")
 
-PRIVATE_KEY = os.getenv("AGENT_PRIVATE_KEY") or os.getenv("AVALANCHE_CHAIN_PRIVATE_KEY")
+def get_valid_eth_key(key_str):
+    if not key_str:
+        return None
+    clean = key_str[2:] if key_str.startswith("0x") else key_str
+    if len(clean) == 64:
+        try:
+            int(clean, 16)
+            return key_str
+        except ValueError:
+            pass
+    return None
+
+agent_key = get_valid_eth_key(os.getenv("AGENT_PRIVATE_KEY"))
+deployer_key = get_valid_eth_key(os.getenv("AVALANCHE_CHAIN_PRIVATE_KEY"))
+PRIVATE_KEY = agent_key or deployer_key
+
 DRY_RUN = os.getenv("DRY_RUN", "0") == "1" or not PRIVATE_KEY
 if not PRIVATE_KEY:
     PRIVATE_KEY = DUMMY_PRIVATE_KEY
-    print("[!] AGENT_PRIVATE_KEY / AVALANCHE_CHAIN_PRIVATE_KEY is not set. Dry-run only.")
+    print("[!] AGENT_PRIVATE_KEY / AVALANCHE_CHAIN_PRIVATE_KEY is not set or invalid. Dry-run only.")
 
 # ──────────────── Helper Functions ────────────────
 def log_step(log_type, message, status="INFO", details=None):

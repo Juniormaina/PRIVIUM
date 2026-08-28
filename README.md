@@ -121,7 +121,14 @@ Network: **Avalanche Fuji C-Chain** — chain ID `43113` (`0xa869`), RPC `https:
 7. Mint from the Hub (STK UI is demo; mint fails closed if contracts have no bytecode).
 8. `python scripts/agent/auditor_agent.py` — structured checklist, then `releaseMilestone` on Fuji. Hub tails the log and only treats a real tx hash as released.
 
-Until step 3 succeeds, the Hub banner reads **Simulation — contracts not on Fuji** and will not invent `0x` hashes.
+Step 3 has succeeded. The smart contracts are deployed live to the Avalanche Fuji C-Chain testnet:
+- **MockUSDC**: `0x8985948ba97cc41a5ffa9a2169d1EDE6552641cb`
+- **AgenticMilestoneEscrow**: `0x89103b17D6fF9372C58f4848A9c9020D1BDF9783`
+- **OnChainDeedLogs**:
+  - Malindi Cove Deed (`BA-MAL-COVE`): `0xc4bfACd25d0912b2F806DCF5eEf5CAfA0002d219`
+  - Watamu Villa Deed (`BA-WAT-VILLA`): `0xC473A9fB13713F36B8d46A5085FFc68d08e512C1`
+  - Malindi Commercial Deed (`BA-MAL-COMM`): `0xC2B5241d211e0d3cE6d834d07dCed0eAD4769dF5`
+  - Watamu Heights Deed (`BA-WAT-HGT`): `0x71C5Ff329c52a9090bC07c34F009a9e57cc2F9Ce`
 
 ---
 

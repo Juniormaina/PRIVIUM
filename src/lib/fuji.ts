@@ -1,12 +1,13 @@
 import { BrowserProvider, JsonRpcProvider, type Eip1193Provider } from 'ethers';
 
-/** Canonical Fuji C-Chain config. Keep in sync with `shared/fuji.json`. */
+const envChainId = import.meta.env.VITE_AVALANCHE_CHAIN_ID ? Number(import.meta.env.VITE_AVALANCHE_CHAIN_ID) : 43113;
+
 export const FUJI = {
-  name: 'Avalanche Fuji C-Chain',
-  chainId: 43113,
-  chainIdHex: '0xa869',
-  rpcUrl: 'https://api.avax-test.network/ext/bc/C/rpc',
-  explorerUrl: 'https://testnet.snowtrace.io',
+  name: import.meta.env.VITE_AVALANCHE_CHAIN_NAME || 'Avalanche Fuji C-Chain',
+  chainId: envChainId,
+  chainIdHex: `0x${envChainId.toString(16)}`,
+  rpcUrl: import.meta.env.VITE_AVALANCHE_RPC_URL || 'https://api.avax-test.network/ext/bc/C/rpc',
+  explorerUrl: import.meta.env.VITE_AVALANCHE_EXPLORER_URL || 'https://testnet.snowtrace.io',
   faucetUrl: 'https://core.app/tools/faucet/',
   nativeCurrency: { name: 'AVAX', symbol: 'AVAX', decimals: 18 },
 } as const;

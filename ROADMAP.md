@@ -68,14 +68,14 @@ Do **not** use Mainnet (`43114` / `0xa86a` / `https://snowtrace.io`). The AI ass
 - [x] Constructor args: escrow `stablecoin` = MockUSDC, `developer` and `agentAddress` from env, not hardcoded placeholders.
 - [x] Verify (or at least link) each contract on [testnet Snowtrace](https://testnet.snowtrace.io).
 - [x] Record deploy tx hashes in a small `deployments/fuji.json` (addresses, block, txs, explorer URLs).
-- [ ] Optional: same deploy path via edge `deploy-*` actions for operators who should not run Python.
+- [x] Optional: same deploy path via edge `deploy-*` actions for operators who should not run Python.
 
 ### 4. Edge function (mint, deposit, balances)
 
-- [ ] Confirm `avalanche` is deployed with Fuji RPC + `AVALANCHE_CHAIN_PRIVATE_KEY`.
+- [x] Confirm `avalanche` is deployed with Fuji RPC + `AVALANCHE_CHAIN_PRIVATE_KEY`.
 - [x] Hub buy calls `mint-deed` only; surface the real `txHash` and link `https://testnet.snowtrace.io/tx/{hash}`.
 - [x] After mint, `get-balance` for the investor wallet on that deed token (18 decimals) — stop using `localStorage` as source of truth when Fuji is live.
-- [ ] Operator action: `deposit-escrow` to fund construction USDC; Hub escrow bar reads `totalDeposited` / `totalReleased` from the contract.
+- [x] Operator action: `deposit-escrow` to fund construction USDC; Hub escrow bar reads `totalDeposited` / `totalReleased` from the contract.
 - [x] `get-status` exposed in Settings or Hub: chain, RPC, deployer, AVAX balance, contract addresses.
 
 ### 5. Hub and portfolio reads
@@ -83,7 +83,7 @@ Do **not** use Mainnet (`43114` / `0xa86a` / `https://snowtrace.io`). The AI ass
 - [x] `balanceOf` for every property deed the user might hold; map **contract symbol → listing** (fix `BA-MAL-COVE` vs `BA-MAL`).
 - [x] Escrow widget: on-chain deposited / released / remaining; “Released” only after a Fuji receipt, not a timeout.
 - [x] Native AVAX balance from Fuji provider (already partially done).
-- [ ] Portfolio page lists deed + USDC balances from chain, with Snowtrace token/account links.
+- [x] Portfolio page lists deed + USDC balances from chain, with Snowtrace token/account links.
 - [x] Banner: **Avalanche Fuji (testnet) — not mainnet, not real KES settlement.**
 
 ### 6. Auditor agent on Fuji
