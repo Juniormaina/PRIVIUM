@@ -62,6 +62,10 @@ export function mintDeed(accessToken: string, deedAddress: string, to: string, a
   return avalancheAction<MintDeedResult>('mint-deed', accessToken, { deedAddress, to, amount });
 }
 
+export function mintUsdc(accessToken: string, tokenAddress: string, to: string, amount: string) {
+  return avalancheAction<MintDeedResult>('mint-usdc', accessToken, { tokenAddress, to, amount });
+}
+
 export function getTokenBalance(accessToken: string, tokenAddress: string, walletAddress: string) {
   return avalancheAction<TokenBalanceResult>('get-balance', accessToken, {
     tokenAddress,

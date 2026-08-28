@@ -26,6 +26,7 @@ import {
   CheckCheck,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { WalletButton } from '../wallet-button';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -134,11 +135,7 @@ export function Header({ onMenuClick, title }: HeaderProps) {
 
       {/* Right actions */}
       <div className="flex items-center gap-2">
-        {/* Keyboard shortcut hint */}
-        <div className="hidden lg:flex items-center gap-1 px-2 py-1 rounded-md bg-surface-800/50 text-[10px] text-surface-500">
-          <kbd className="font-mono">⌘K</kbd>
-          <span>Commands</span>
-        </div>
+        <WalletButton compact />
 
         {/* Theme toggle */}
         <button

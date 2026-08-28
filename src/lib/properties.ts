@@ -11,7 +11,7 @@ export interface Property {
   pricePerFraction: number;
   yield: number;
   address: string;
-  minDeposit: number;
+  minUsdc: number;
   escrow: string;
   image: string;
   milestone: string;
@@ -30,7 +30,7 @@ export const PROPERTY_DATA: Record<string, Property> = {
     pricePerFraction: 10,
     yield: 14.5,
     address: addresses.OnChainDeedLog_MalindiCove,
-    minDeposit: 1000,
+    minUsdc: 10,
     escrow: addresses.AgenticMilestoneEscrow,
     image: 'linear-gradient(135deg, #0ea5e9 0%, #1e40af 100%)',
     milestone: 'Milestone 1 — Foundation and structural groundwork',
@@ -50,7 +50,7 @@ export const PROPERTY_DATA: Record<string, Property> = {
     pricePerFraction: 10,
     yield: 16.2,
     address: addresses.OnChainDeedLog_WatamuVilla,
-    minDeposit: 2500,
+    minUsdc: 10,
     escrow: addresses.AgenticMilestoneEscrow,
     image: 'linear-gradient(135deg, #059669 0%, #1e3a8a 100%)',
     milestone: 'Milestone 1 — Site clearance and piling',
@@ -67,7 +67,7 @@ export const PROPERTY_DATA: Record<string, Property> = {
     pricePerFraction: 10,
     yield: 12.8,
     address: addresses.OnChainDeedLog_MalindiComm,
-    minDeposit: 1500,
+    minUsdc: 10,
     escrow: addresses.AgenticMilestoneEscrow,
     image: 'linear-gradient(135deg, #b45309 0%, #7c2d12 100%)',
     milestone: 'Milestone 1 — Boundary survey and title deposit',
@@ -84,7 +84,7 @@ export const PROPERTY_DATA: Record<string, Property> = {
     pricePerFraction: 10,
     yield: 15.8,
     address: addresses.OnChainDeedLog_WatamuHeights,
-    minDeposit: 2000,
+    minUsdc: 10,
     escrow: addresses.AgenticMilestoneEscrow,
     image: 'linear-gradient(135deg, #7c3aed 0%, #1e3a8a 100%)',
     milestone: 'Milestone 1 — Foundation slab',

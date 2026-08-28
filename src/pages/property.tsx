@@ -68,7 +68,10 @@ export default function PropertyDetailPage() {
     );
   }
 
-  const remaining = property.availableFractions;
+  const remaining =
+    onChainSupply !== null
+      ? Math.max(0, property.totalFractions - parseFloat(onChainSupply))
+      : null;
 
   return (
     <AppShell>
@@ -110,7 +113,10 @@ export default function PropertyDetailPage() {
           <Card className="border-surface-800 bg-surface-900/40">
             <CardContent className="p-4">
               <p className="text-[10px] uppercase text-surface-500">Fractions listed</p>
-              <p className="text-lg font-semibold text-white">{remaining.toLocaleString()} / {property.totalFractions.toLocaleString()}</p>
+              <p className="text-lg font-semibold text-white">
+                {remaining === null ? '—' : remaining.toLocaleString()} / {property.totalFractions.toLocaleString()}
+              </p>
+              <p className="text-[10px] text-surface-500">listed cap minus on-chain supply</p>
             </CardContent>
           </Card>
           <Card className="border-surface-800 bg-surface-900/40">

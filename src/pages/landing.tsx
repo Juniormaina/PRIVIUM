@@ -5,14 +5,12 @@ import {
   ArrowRight,
   Shield,
   Zap,
-  Globe,
   Sparkles,
   Wallet,
   Bot,
   Building2,
   TrendingUp,
   FileText,
-  Smartphone
 } from 'lucide-react';
 import { useAuth } from '../providers/auth-provider';
 
@@ -132,8 +130,8 @@ export default function LandingPage() {
               AI Agent Auditor
             </span>
             <span className="flex items-center gap-2">
-              <Smartphone className="h-4 w-4 text-blockacre-400" />
-              M-Pesa Remittance Bridge
+              <Wallet className="h-4 w-4 text-blockacre-400" />
+              Core Wallet on Fuji
             </span>
           </div>
         </div>
@@ -164,9 +162,9 @@ export default function LandingPage() {
                 icon: Bot,
               },
               {
-                title: 'Local Payment Integrations',
-                description: 'Direct STK Push mobile bridge converting Kenyan KES remittances straight to USD stablecoins and tokenized deeds.',
-                icon: Smartphone,
+                title: 'Wallet-signed settlement',
+                description: 'Approve mUSDC and deposit to escrow from Core or MetaMask on Avalanche Fuji. Deed shares mint to the same wallet.',
+                icon: Wallet,
               },
               {
                 title: '14-16% Estimated Yields',

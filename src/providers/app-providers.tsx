@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from './theme-provider';
 import { AuthProvider } from './auth-provider';
+import { WalletProvider } from './wallet-provider';
 import { Toaster } from 'sonner';
 
 const queryClient = new QueryClient({
@@ -26,15 +27,17 @@ export function AppProviders({ children }: AppProvidersProps) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          {children}
-          <Toaster
-            position="top-right"
-            richColors
-            closeButton
-            toastOptions={{
-              className: 'font-sans',
-            }}
-          />
+          <WalletProvider>
+            {children}
+            <Toaster
+              position="top-right"
+              richColors
+              closeButton
+              toastOptions={{
+                className: 'font-sans',
+              }}
+            />
+          </WalletProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

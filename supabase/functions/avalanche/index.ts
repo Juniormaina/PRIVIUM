@@ -22,10 +22,16 @@ interface DeployEscrowArgs {
   agentAddress: string;
 }
 
+interface MintUsdcArgs {
+  tokenAddress: string;
+  to: string;
+  amount: string;
+}
+
 interface MintDeedArgs {
   deedAddress: string;
   to: string;
-  amount: string; // amount of shares (e.g., "100")
+  amount: string;
 }
 
 interface DepositEscrowArgs {
@@ -144,6 +150,23 @@ async function mintDeedTokens(args: MintDeedArgs) {
   return {
     success: true,
     deedAddress: args.deedAddress,
+    to: args.to,
+    amount: args.amount,
+    txHash: tx.hash,
+  };
+}
+
+async function mintUsdc(args: MintUsdcArgs) {
+  const provider = getProvider();
+  const signer = getSigner(provider);
+  const artifact = await loadArtifact("MockUSDC");
+  const contract = new ethers.Contract(args.tokenAddress, artifact.abi, signer);
+  const amount = ethers.parseUnits(args.amount, 6);
+  const tx = await contract.mint(args.to, amount);
+  await tx.wait();
+  return {
+    success: true,
+    tokenAddress: args.tokenAddress,
     to: args.to,
     amount: args.amount,
     txHash: tx.hash,
@@ -318,6 +341,9 @@ Deno.serve(async (req: Request) => {
       // ──── Transactions ────
       case "mint-deed":
         result = await mintDeedTokens(args as unknown as MintDeedArgs);
+        break;
+      case "mint-usdc":
+        result = await mintUsdc(args as unknown as MintUsdcArgs);
         break;
       case "deposit-escrow":
         result = await depositEscrowFunds(args as unknown as DepositEscrowArgs);
