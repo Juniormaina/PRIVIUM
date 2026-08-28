@@ -1,0 +1,14 @@
+# https://supabase.com/docs/guides/cli/config
+project_id = "mfxkgqrwwyvpdjvdtuwj"
+
+[functions.avalanche]
+verify_jwt = true
+
+[functions.ai-assistant]
+verify_jwt = true
+
+[functions.wallet-auth]
+verify_jwt = false
+
+[auth.web3.ethereum]
+enabled = true

@@ -9,10 +9,12 @@ import {
   Wallet,
   Bot,
   Building2,
-  TrendingUp,
   FileText,
 } from 'lucide-react';
 import { useAuth } from '../providers/auth-provider';
+import { PROPERTIES_LIST } from '../lib/properties';
+import { FUJI } from '../lib/fuji';
+import { WalletSignInButton } from '../components/wallet-sign-in-button';
 
 export default function LandingPage() {
   const { user } = useAuth();
@@ -46,6 +48,7 @@ export default function LandingPage() {
             <button onClick={() => scrollTo('properties')} className="text-sm text-surface-400 hover:text-surface-100 transition-colors cursor-pointer">Coastal Properties</button>
           </nav>
           <div className="flex items-center gap-3">
+            <WalletSignInButton label="Connect wallet" size="sm" className="hidden sm:inline-flex" />
             <Link
               to="/login"
               className="text-sm font-medium text-surface-300 hover:text-surface-100 transition-colors px-3 py-2"
@@ -86,7 +89,7 @@ export default function LandingPage() {
         <div className="relative z-10 mx-auto max-w-5xl text-center px-4">
           <div className="inline-flex items-center gap-2 rounded-full border border-blockacre-500/20 bg-blockacre-500/10 px-4 py-1.5 text-xs font-medium text-blockacre-400 mb-6">
             <Sparkles className="h-3.5 w-3.5 text-blockacre-400" />
-            Fractional Coastal Property Ownership on Avalanche C-Chain
+            Fractional Kilifi property on Avalanche Fuji (testnet)
           </div>
 
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl leading-tight text-white">
@@ -98,20 +101,20 @@ export default function LandingPage() {
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-base sm:text-lg text-surface-400 leading-relaxed">
-            Participate in high-yield Kenyan coastal real estate starting from KES 1,000. 
-            Direct tokenized legal deeds, instant liquid transfers, and construction milestone-based escrows automated by verified AI Auditor Agents.
+            Buy from about KES 1,000 (min 10 mUSDC on Fuji). Deed shares mint to your wallet.
+            Construction funds stay in escrow until an auditor verifies a milestone — then the agent signs the release.
           </p>
 
           <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
+            <WalletSignInButton
+              variant="default"
+              label="Sign in with wallet"
+              className="h-12 px-8 text-base bg-blockacre-500 hover:bg-blockacre-600 text-white font-semibold shadow-lg shadow-blockacre-500/10"
+            />
             <Link to="/signup">
               <Button size="lg" className="h-12 px-8 text-base bg-blockacre-500 hover:bg-blockacre-600 text-white font-semibold shadow-lg shadow-blockacre-500/10 active:scale-[0.98] transition-transform">
-                Start Investing
+                Start with email
                 <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
-            </Link>
-            <Link to="/login">
-              <Button variant="outline" size="lg" className="h-12 px-8 text-base border-surface-800 hover:bg-surface-800 text-surface-300">
-                Go to Dashboard
               </Button>
             </Link>
           </div>
@@ -119,7 +122,7 @@ export default function LandingPage() {
           <div className="mt-12 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs text-surface-500 border-t border-surface-800/60 pt-8 max-w-3xl mx-auto">
             <span className="flex items-center gap-2">
               <Shield className="h-4 w-4 text-blockacre-400" />
-              Direct Property Deeds
+              On-chain deed shares
             </span>
             <span className="flex items-center gap-2">
               <Zap className="h-4 w-4 text-blockacre-400" />
@@ -153,12 +156,12 @@ export default function LandingPage() {
             {[
               {
                 title: 'Fractional On-Chain Deeds',
-                description: 'We divide legal property titles and land deeds into digital shares represented by custom smart contracts on Avalanche.',
+                description: 'Each listing has its own ERC-20 deed contract on Fuji. Shares mint to the wallet that deposited mUSDC — they are not a registered Kenyan title.',
                 icon: Building2,
               },
               {
                 title: 'Agentic Escrow Safeguard',
-                description: 'Capital remains locked in stablecoin escrows and is autonomously released in batches ONLY when the AI Auditor verifies progress.',
+                description: 'Capital stays locked in the milestone escrow and is released only when the auditor agent verifies progress and signs on-chain.',
                 icon: Bot,
               },
               {
@@ -167,18 +170,18 @@ export default function LandingPage() {
                 icon: Wallet,
               },
               {
-                title: '14-16% Estimated Yields',
-                description: 'Coastal properties in tourist hubs Malindi and Watamu deliver high-yield vacation rental APYs and capital appreciation.',
-                icon: TrendingUp,
+                title: 'From KES 1,000',
+                description: 'Minimum ticket is 10 mUSDC on Fuji (~KES 1,000). No advertised APY — there is no rental distribution product yet.',
+                icon: Sparkles,
               },
               {
                 title: 'Avalanche Fuji Speed',
-                description: 'Fast transaction finality, complete audit ledger tracking, and zero overhead costs compared to traditional agencies.',
+                description: 'Testnet finality and a public audit ledger on testnet Snowtrace. Not mainnet, not real KES settlement.',
                 icon: Zap,
               },
               {
-                title: 'Compliance Reports Vectoring',
-                description: 'Our AI Agent indexes compliance certificates and county inspector progress reports to Chroma Vector DB using RAG pipelines.',
+                title: 'Milestone documents',
+                description: 'The auditor checks construction progress reports and inspector notes before it can call releaseMilestone.',
                 icon: FileText,
               },
             ].map((feature, i) => (
@@ -193,6 +196,84 @@ export default function LandingPage() {
                 <p className="mt-2 text-sm text-surface-400 leading-relaxed">{feature.description}</p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Agentic Escrow */}
+      <section id="escrow" className="relative px-4 py-24 border-t border-surface-800/40">
+        <div className="mx-auto max-w-7xl px-4">
+          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-blockacre-400">Agentic Escrow</p>
+              <h2 className="mt-3 text-3xl font-bold sm:text-4xl text-white">
+                Construction funds move only after a verified milestone
+              </h2>
+              <p className="mt-4 text-base text-surface-400 leading-relaxed">
+                Investor mUSDC is deposited into <code className="text-surface-300">AgenticMilestoneEscrow</code> on {FUJI.name}.
+                The chat assistant explains status. Only the auditor agent wallet can call <code className="text-surface-300">releaseMilestone</code>.
+                3% of each release goes to the contract owner.
+              </p>
+            </div>
+            <ol className="space-y-4">
+              {[
+                { step: '1', title: 'Deposit', body: 'You approve mUSDC and deposit to escrow from Core or MetaMask on Fuji.' },
+                { step: '2', title: 'Deed mint', body: 'The minter edge function mints deed shares to the same wallet after the deposit is confirmed.' },
+                { step: '3', title: 'Audit', body: 'The auditor checks the milestone report and inspector notes. This chat cannot sign a release.' },
+                { step: '4', title: 'Release', body: 'If the checklist passes, the agent signs on-chain. Funds go to the developer minus the 3% owner fee.' },
+              ].map((item) => (
+                <li key={item.step} className="flex gap-4 rounded-xl border border-surface-800 bg-surface-900/30 p-4">
+                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-blockacre-500/10 text-sm font-semibold text-blockacre-400">
+                    {item.step}
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-surface-100">{item.title}</h3>
+                    <p className="mt-1 text-sm text-surface-400">{item.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      {/* Coastal properties */}
+      <section id="properties" className="relative px-4 py-24 border-t border-surface-800/40 bg-surface-950/50">
+        <div className="mx-auto max-w-7xl px-4">
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <h2 className="text-3xl font-bold sm:text-4xl text-white">Coastal listings</h2>
+            <p className="mt-4 text-base text-surface-400">
+              Four Kilifi properties, each with its own deed contract. Buys settle on Fuji testnet, not Kenyan title registries.
+            </p>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2">
+            {PROPERTIES_LIST.map((prop) => (
+              <div
+                key={prop.id}
+                className="overflow-hidden rounded-xl border border-surface-800 bg-surface-900/30"
+              >
+                <div className="h-24 relative" style={{ background: prop.image }}>
+                  <div className="absolute inset-0 bg-gradient-to-t from-surface-950/80 to-transparent" />
+                  <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
+                    <span className="text-xs font-medium text-white/80">{prop.symbol}</span>
+                    <span className="text-xs text-white/70">from {prop.minUsdc} mUSDC</span>
+                  </div>
+                </div>
+                <div className="p-5">
+                  <h3 className="text-lg font-semibold text-surface-100">{prop.name}</h3>
+                  <p className="mt-1 text-sm text-surface-400">{prop.location}</p>
+                  <p className="mt-3 text-xs text-surface-500">{prop.milestone}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-10 text-center">
+            <Link to="/signup">
+              <Button className="bg-blockacre-500 hover:bg-blockacre-600 text-white font-semibold">
+                Open the Hub
+                <ArrowRight className="ml-1.5 h-4 w-4" />
+              </Button>
+            </Link>
           </div>
         </div>
       </section>

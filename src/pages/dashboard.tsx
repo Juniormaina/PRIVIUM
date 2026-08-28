@@ -21,7 +21,6 @@ import { PROPERTY_DATA, PROPERTIES_LIST } from '../lib/properties';
 import { emptyBalances, readDeedBalances, readEscrow, useFujiLive, type EscrowSnapshot } from '../hooks/use-fuji';
 import addresses from '../lib/addresses.json';
 import {
-  TrendingUp,
   Loader2,
   ShieldCheck,
   CheckCircle,
@@ -252,10 +251,8 @@ export default function DashboardPage() {
                       <p className="font-semibold text-surface-200">{prop.location}</p>
                     </div>
                     <div>
-                      <span className="text-surface-500 text-xs uppercase font-medium">Est. yield</span>
-                      <p className="font-semibold text-emerald-400 flex items-center gap-1">
-                        <TrendingUp className="h-4 w-4" /> {prop.yield}% APR
-                      </p>
+                      <span className="text-surface-500 text-xs uppercase font-medium">Min buy</span>
+                      <p className="font-semibold text-surface-200">{prop.minUsdc} mUSDC</p>
                     </div>
                     <div>
                       <span className="text-surface-500 text-xs uppercase font-medium">Valuation</span>

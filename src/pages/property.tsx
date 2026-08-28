@@ -17,7 +17,7 @@ import {
 import { listDeedPurchases, type DeedPurchase } from '../lib/holdings';
 import { useAuth } from '../providers/auth-provider';
 import { readEscrow } from '../hooks/use-fuji';
-import { ArrowLeft, ExternalLink, FileText, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowLeft, ExternalLink, FileText, Wallet } from 'lucide-react';
 
 export default function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -91,8 +91,8 @@ export default function PropertyDetailPage() {
           </div>
         </div>
 
-        <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-2 text-xs text-amber-200">
-          Yield is an estimate, not a product. Settles only on {FUJI.name} (chain {FUJI.chainId}).
+        <div className="rounded-lg border border-surface-800 bg-surface-900/40 px-4 py-2 text-xs text-surface-400">
+          Settles only on {FUJI.name} (chain {FUJI.chainId}). Deed shares are on-chain records, not a registered Kenyan title.
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -104,10 +104,9 @@ export default function PropertyDetailPage() {
           </Card>
           <Card className="border-surface-800 bg-surface-900/40">
             <CardContent className="p-4">
-              <p className="text-[10px] uppercase text-surface-500 flex items-center gap-1">
-                <TrendingUp className="h-3 w-3" /> Est. yield
-              </p>
-              <p className="text-lg font-semibold text-emerald-400">{property.yield}% APR</p>
+              <p className="text-[10px] uppercase text-surface-500">Min buy</p>
+              <p className="text-lg font-semibold text-white">{property.minUsdc} mUSDC</p>
+              <p className="text-[10px] text-surface-500">${property.pricePerFraction} per share</p>
             </CardContent>
           </Card>
           <Card className="border-surface-800 bg-surface-900/40">

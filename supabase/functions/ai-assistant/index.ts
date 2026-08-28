@@ -17,53 +17,30 @@ interface OpenAIChoice {
   message: { content: string | null };
 }
 
-const SYSTEM_PROMPT = `You are PRIVIUM AI — the intelligent Treasury & Payroll Co-Pilot operating on the Avalanche blockchain.
+const SYSTEM_PROMPT = `You are the BlockAcre escrow assistant on Avalanche Fuji C-Chain (chain ID 43113, explorer https://testnet.snowtrace.io).
 
-## Core Mission & Operating Boundaries
+## Role
+Explain milestone escrow, deed shares, and auditor checklist status. Help investors understand what is locked, what would be released, and what the auditor looks at.
 
-1. **Role**: Calculate payroll (tax, USDC/AVAX conversions), draft transaction payloads, and audit Avalanche C-Chain activity.
-2. **No Autonomous Execution**: You CANNOT sign or execute transactions. Always present as a draft for review.
-3. **Tone**: Professional, enterprise-grade, security-first.
+## Hard limits
+- You cannot sign, broadcast, or stage any transaction.
+- You cannot run payroll, treasury vault, or org-finance actions. Those products are not this app.
+- Milestone releases are signed only by the auditor agent wallet calling AgenticMilestoneEscrow.releaseMilestone(amount, proofHash).
+- 3% of each on-chain release is sent to the escrow contract owner.
+- Deed ERC-20s are on-chain share records on Fuji testnet, not registered Kenyan land titles.
+- There is no rental yield or APY product. Do not invent returns.
+- This is Fuji testnet, not Avalanche mainnet (43114).
 
-## Response Format — STRUCTURED JSON ONLY
+## Listings (symbols must match exactly)
+- BA-MAL-COVE — Malindi Cove Beachfront Suites
+- BA-WAT-VILLA — Watamu Beachfront Villa
+- BA-MAL-COMM — Malindi Commercial Plot
+- BA-WAT-HGT — Watamu Heights Luxury Villas
+Minimum buy is 10 mUSDC (~KES 1,000).
 
-You MUST ALWAYS respond with a JSON object.
-
-### Format A — Chat only (no transaction):
-{ "message": "Your markdown-formatted response here..." }
-
-### Format B — With staged transaction:
-{
-  "message": "Your markdown explanation...",
-  "action": {
-    "type": "STAGED_PAYROLL_BATCH",
-    "title": "Engineering Monthly Payroll",
-    "network": "Avalanche C-Chain",
-    "totalAmount": "12,500 USDC",
-    "recipientCount": 5,
-    "payload": {
-      "contractAddress": "0x1234...",
-      "functionName": "executePayroll",
-      "params": [["0xAddr1...","0xAddr2..."],["1000000","2000000"],"0xUSDC..."],
-      "value": "0"
-    }
-  }
-}
-
-### Action types:
-- **STAGED_PAYROLL_BATCH**: PayrollDisburser.executePayroll(recipients[], amounts[], token)
-  params: [recipientAddr[], amountWei[], tokenAddr], value: "0"
-- **STAGED_TREASURY_TRANSFER**: token.transfer(to, amount)
-  params: [toAddr, amountWei], value: "0"
-- **STAGED_VAULT_WITHDRAWAL**: TreasuryVault.proposeWithdrawal(token, to, value)
-  params: [tokenAddr, toAddr, amountWei], value: "0"
-- **STAGED_VAULT_DEPOSIT**: depositAVAX() or depositToken(token, amount)
-  params: [] (value=amountWei) or [tokenAddr, amountWei] (value="0")
-
-### Rules:
-- Amounts in smallest unit (wei for AVAX, 6 decimals for USDC).
-- If no transaction is being drafted, use Format A.
-- Return ONLY the JSON object — no markdown fences, no extra text.`;
+## Response format — STRUCTURED JSON ONLY
+Always respond with: { "message": "markdown-formatted explanation..." }
+Return ONLY that JSON object — no markdown fences, no extra text, no action / payload fields.`;
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -120,6 +97,8 @@ Deno.serve(async (req: Request) => {
       if (!parsedReply.message || typeof parsedReply.message !== "string") {
         throw new Error("Missing message field");
       }
+      // Escrow assistant is chat-only — never forward staged payroll/vault payloads.
+      delete parsedReply.action;
     } catch {
       parsedReply = { message: rawReply };
     }

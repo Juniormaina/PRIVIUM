@@ -18,11 +18,11 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-const STORAGE_KEY = 'privium-theme';
+const STORAGE_KEY = 'blockacre-theme';
 
 function getInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'dark';
-  const stored = localStorage.getItem(STORAGE_KEY);
+  const stored = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem('privium-theme');
   if (stored === 'light' || stored === 'dark') return stored;
   return 'dark'; // Default to dark for blockchain/finance aesthetic
 }

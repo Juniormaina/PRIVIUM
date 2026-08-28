@@ -310,7 +310,7 @@ export default function SettingsPage() {
                         label="Organization name"
                         value={orgName}
                         onChange={(e) => setOrgName(e.target.value)}
-                        placeholder="Privium Inc."
+                        placeholder="BlockAcre"
                       />
                       <Input
                         label="Slug"
@@ -630,7 +630,7 @@ export default function SettingsPage() {
                 <Card>
                   <CardHeader>
                     <CardTitle>Theme</CardTitle>
-                    <CardDescription>Customize how PRIVIUM looks</CardDescription>
+                    <CardDescription>Customize how BlockAcre looks</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="grid gap-4 sm:grid-cols-3">

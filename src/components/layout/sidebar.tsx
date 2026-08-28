@@ -2,15 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import {
-  LayoutDashboard,
   Wallet,
-  Users,
   Building2,
   Settings,
-  Shield,
   ChevronLeft,
   ChevronRight,
-  DollarSign,
   LogOut,
   X,
   Bot,
@@ -33,9 +29,7 @@ const mainNavItems: NavItem[] = [
   { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5" /> },
 ];
 
-const bottomNavItems: NavItem[] = [
-  { label: 'Admin', href: '/admin', icon: <Shield className="h-5 w-5" /> },
-];
+const bottomNavItems: NavItem[] = [];
 
 interface SidebarProps {
   isMobileOpen: boolean;
@@ -102,13 +96,14 @@ export function Sidebar({ isMobileOpen, onMobileClose }: SidebarProps) {
           <NavItemComponent key={item.href} item={item} collapsed={collapsed} />
         ))}
 
-        {!collapsed && (
-          <div className="my-3 border-t border-surface-800" />
+        {bottomNavItems.length > 0 && (
+          <>
+            {!collapsed && <div className="my-3 border-t border-surface-800" />}
+            {bottomNavItems.map((item) => (
+              <NavItemComponent key={item.href} item={item} collapsed={collapsed} />
+            ))}
+          </>
         )}
-
-        {bottomNavItems.map((item) => (
-          <NavItemComponent key={item.href} item={item} collapsed={collapsed} />
-        ))}
       </nav>
 
       {/* User Section */}

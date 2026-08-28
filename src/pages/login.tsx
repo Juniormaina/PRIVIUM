@@ -8,6 +8,7 @@ import { GuestRoute } from '../components/guards/guest-route';
 import { Eye, EyeOff, ArrowRight, Building2 } from 'lucide-react';
 import { SiGithub } from 'react-icons/si';
 import { toast } from 'sonner';
+import { WalletSignInButton } from '../components/wallet-sign-in-button';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -51,7 +52,7 @@ export default function LoginPage() {
     const result = await signIn(email, password);
     setIsLoading(false);
 
-    if (!result.success) {
+    if (result.error) {
       toast.error(result.error || 'Failed to sign in');
     } else {
       navigate('/dashboard', { replace: true });
@@ -81,10 +82,26 @@ export default function LoginPage() {
             <CardHeader className="text-center">
               <CardTitle>Sign in to your account</CardTitle>
               <CardDescription>
-                Secure enterprise-grade authentication
+                Core or MetaMask on Avalanche Fuji, or email
               </CardDescription>
             </CardHeader>
             <CardContent>
+              <WalletSignInButton variant="default" label="Sign in with Core or MetaMask" />
+              <p className="mt-2 text-center text-[11px] text-surface-500">
+                Connects Avalanche Fuji (chain 43113) and asks for a signature. No funds move.
+              </p>
+
+              <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                  <span className="w-full border-t border-surface-200 dark:border-surface-700" />
+                </div>
+                <div className="relative flex justify-center">
+                  <span className="bg-card px-3 text-xs font-medium text-surface-500 dark:text-surface-400">
+                    or email
+                  </span>
+                </div>
+              </div>
+
               <form onSubmit={handleSubmit} className="space-y-4">
                 <Input
                   label="Email"
@@ -138,7 +155,6 @@ export default function LoginPage() {
                 </Button>
               </form>
 
-              {/* Divider */}
               <div className="relative my-6">
                 <div className="absolute inset-0 flex items-center" aria-hidden="true">
                   <span className="w-full border-t border-surface-200 dark:border-surface-700" />

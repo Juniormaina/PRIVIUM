@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { supabase } from '../lib/supabase';
+import { authenticateWithWallet } from '../lib/wallet-auth';
 import type { UserProfile } from '../types';
 import type { User, Session } from '@supabase/supabase-js';
 
@@ -17,6 +18,7 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
+  signInWithWallet: () => Promise<{ error?: string }>;
   signInWithGoogle: () => Promise<void>;
   signInWithGithub: () => Promise<void>;
   signInWithMicrosoft: () => Promise<void>;
@@ -84,6 +86,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { error: error.message };
     return {};
+  }, []);
+
+  const signInWithWallet = useCallback(async () => {
+    try {
+      return await authenticateWithWallet();
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : 'Wallet sign-in failed' };
+    }
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
@@ -169,6 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading,
     isAuthenticated: !!user,
     signIn,
+    signInWithWallet,
     signInWithGoogle,
     signInWithGithub,
     signInWithMicrosoft,

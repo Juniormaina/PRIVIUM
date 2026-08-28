@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import { AppProviders } from './providers/app-providers';
 import { ProtectedRoute } from './components/guards/protected-route';
 import { GuestRoute } from './components/guards/guest-route';
@@ -15,10 +15,7 @@ const ForgotPasswordPage = lazy(() => import('./pages/forgot-password'));
 const UpdatePasswordPage = lazy(() => import('./pages/update-password'));
 const DashboardPage = lazy(() => import('./pages/dashboard'));
 const TreasuryPage = lazy(() => import('./pages/treasury'));
-const PayrollPage = lazy(() => import('./pages/payroll'));
-const OrganizationPage = lazy(() => import('./pages/organization'));
 const SettingsPage = lazy(() => import('./pages/settings'));
-const AdminPage = lazy(() => import('./pages/admin'));
 const AIAssistantPage = lazy(() => import('./pages/ai-assistant'));
 const PropertyDetailPage = lazy(() => import('./pages/property'));
 const NotFoundPage = lazy(() => import('./pages/not-found'));
@@ -58,17 +55,10 @@ function KeyboardShortcuts() {
       return;
     }
 
-    // ⌘T or Ctrl+T — Treasury
+    // ⌘T or Ctrl+T — Portfolio
     if ((e.metaKey || e.ctrlKey) && e.key === 't') {
       e.preventDefault();
       navigate('/treasury');
-      return;
-    }
-
-    // ⌘P or Ctrl+P — Payroll
-    if ((e.metaKey || e.ctrlKey) && e.key === 'p') {
-      e.preventDefault();
-      navigate('/payroll');
       return;
     }
 
@@ -79,18 +69,10 @@ function KeyboardShortcuts() {
       return;
     }
 
-    // ? — Show keyboard shortcuts help
+    // ? — Agentic escrow assistant
     if (e.key === '?' && !e.metaKey && !e.ctrlKey) {
-      // Could show a modal here — for now just navigate to settings
       e.preventDefault();
       navigate('/ai-assistant');
-      return;
-    }
-
-    // g then o — Go to Organization
-    if (e.key === 'o' && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
-      // Only trigger if we're not already typing
-      navigate('/organization');
       return;
     }
   }, [navigate]);
@@ -156,35 +138,14 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route
-                path="/payroll"
-                element={
-                  <ProtectedRoute>
-                    <PayrollPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/organization"
-                element={
-                  <ProtectedRoute>
-                    <OrganizationPage />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/payroll" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/organization" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/admin" element={<Navigate to="/dashboard" replace />} />
               <Route
                 path="/settings"
                 element={
                   <ProtectedRoute>
                     <SettingsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute>
-                    <AdminPage />
                   </ProtectedRoute>
                 }
               />

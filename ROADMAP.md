@@ -109,15 +109,15 @@ Do **not** use Mainnet (`43114` / `0xa86a` / `https://snowtrace.io`). The AI ass
 
 Goal: a judge or first user can complete the Hub loop without hitting PRIVIUM.
 
-- [ ] Finish landing: add `#escrow` and `#properties` sections (or remove those nav links).
-- [ ] Hide `/payroll`, `/organization`, `/admin` from investor nav and keyboard shortcuts.
-- [ ] Relabel or replace `/treasury` so “My Portfolio” shows deed balances, cost basis, and property — not org treasury accounts.
-- [ ] Fix Hub balance keys (`BA-MAL-COVE` vs `BA-MAL` / `BA-WAT`) so a simulated buy never shows `NaN`.
-- [ ] Give each listed property its own deed contract address (or drop the two duplicate listings).
-- [ ] Align fee copy with the contract (today: 3% taken on each `releaseMilestone`, sent to `owner`).
-- [ ] Mark M-Pesa, in-browser audit, and mock tx hashes as **Demo** in the UI.
-- [ ] Point the AI assistant at escrow/audit (or disable staged payroll/vault payloads on that route).
-- [ ] Replace “PRIVIUM AI” footer / theme storage / settings placeholders with BlockAcre.
+- [x] Finish landing: add `#escrow` and `#properties` sections (or remove those nav links).
+- [x] Hide `/payroll`, `/organization`, `/admin` from investor nav and keyboard shortcuts.
+- [x] Relabel or replace `/treasury` so “My Portfolio” shows deed balances, cost basis, and property — not org treasury accounts.
+- [x] Fix Hub balance keys (`BA-MAL-COVE` vs `BA-MAL` / `BA-WAT`) so a simulated buy never shows `NaN`.
+- [x] Give each listed property its own deed contract address (or drop the two duplicate listings).
+- [x] Align fee copy with the contract (today: 3% taken on each `releaseMilestone`, sent to `owner`).
+- [x] Mark M-Pesa, in-browser audit, and mock tx hashes as **Demo** in the UI.
+- [x] Point the AI assistant at escrow/audit (or disable staged payroll/vault payloads on that route).
+- [x] Replace “PRIVIUM AI” footer / theme storage / settings placeholders with BlockAcre.
 
 **Exit:** One IA, honest demo labels, Hub loop does not break.
 
@@ -134,7 +134,7 @@ Goal: the Hub loop from Phase 0, with mint and escrow release as real Fuji trans
 - [x] Property detail view (valuation, fractions left, yield *as estimate*, escrow status, documents).
 - [x] Persist buys in Supabase (user, property, amount, Fuji tx hash) instead of only `localStorage`.
 
-**Exit:** With `AVALANCHE_CHAIN_PRIVATE_KEY` set, a buy and a milestone release are visible on [testnet Snowtrace](https://testnet.snowtrace.io). Apply `supabase/migrations/20260829_deed_purchases.sql` and deploy the `avalanche` function to complete the live loop.
+**Exit:** With `AVALANCHE_CHAIN_PRIVATE_KEY` set, a buy and a milestone release are visible on [testnet Snowtrace](https://testnet.snowtrace.io). Still required on the live project: apply `supabase/migrations/20260829_deed_purchases.sql` and deploy `avalanche` + `ai-assistant` with that same key (`mint-deed` / `mint-usdc`).
 
 ---
 

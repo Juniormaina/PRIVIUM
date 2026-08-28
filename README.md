@@ -108,15 +108,24 @@ Network: **Avalanche Fuji C-Chain** — chain ID `43113` (`0xa869`), RPC `https:
 
 | Role | Env | Purpose |
 |---|---|---|
-| Deployer / minter | `AVALANCHE_CHAIN_PRIVATE_KEY` | `scripts/deploy.py` and edge `mint-deed` (must own the deed contracts) |
+| Deployer / minter | `AVALANCHE_CHAIN_PRIVATE_KEY` | `scripts/deploy.py` and edge `mint-deed` / `mint-usdc` (must own the deed and MockUSDC contracts) |
 | Agent | `AGENT_PRIVATE_KEY` (optional; defaults to deployer) | Must match `AgenticMilestoneEscrow.agentAddress` |
 | Developer | `DEVELOPER_ADDRESS` (optional; defaults to deployer) | Receives 97% of each `releaseMilestone` |
 
 1. Copy `.env.example` to `.env`. Fund the deployer and agent with Fuji AVAX from the [Core faucet](https://core.app/tools/faucet/).
 2. `node scripts/compile.cjs`
 3. `python scripts/deploy.py` — writes live addresses to `src/lib/addresses.json`, `public/addresses.json`, and `public/deployments/fuji.json`.
-4. Deploy the `avalanche` edge function with the same private key (deed `owner` for mint).
-5. Apply `supabase/migrations/20260829_deed_purchases.sql` so buys persist (otherwise the Hub falls back to localStorage).
+4. Deploy edge functions (project `mfxkgqrwwyvpdjvdtuwj`) with the **same** deployer key the contracts use:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref mfxkgqrwwyvpdjvdtuwj
+   npx supabase secrets set AVALANCHE_CHAIN_PRIVATE_KEY="$AVALANCHE_CHAIN_PRIVATE_KEY"
+   npx supabase functions deploy avalanche
+   npx supabase functions deploy ai-assistant
+   npx supabase functions deploy wallet-auth
+   ```
+   Enable **Web3 (Ethereum)** under Authentication → Providers, or rely on `wallet-auth` after deploy. Wallet sign-in always switches the wallet to Fuji first.
+5. Apply `supabase/migrations/20260829_deed_purchases.sql` in the Supabase SQL editor (or `npx supabase db query -f supabase/migrations/20260829_deed_purchases.sql`). Until that table exists, the Hub falls back to localStorage.
 6. Connect Core/MetaMask; the app will add/switch to Fuji.
 7. Mint from the Hub (STK UI is demo; mint fails closed if contracts have no bytecode).
 8. `python scripts/agent/auditor_agent.py` — structured checklist, then `releaseMilestone` on Fuji. Hub tails the log and only treats a real tx hash as released.
