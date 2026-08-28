@@ -47,7 +47,7 @@ Legend: **Done** = works as claimed · **Demo** = scripted / mocked · **Partial
 | Area | Status | Notes |
 |---|---|---|
 | Escrow contract | Partial | `AgenticMilestoneEscrow` holds mock USDC; `releaseMilestone` is `onlyAgent`. Fees (1.5% + 1.0% + 0.5%) are taken **on every release**, not as the README fee schedule describes. |
-| On-chain deploy | Done | Contracts deployed on Avalanche Fuji Testnet. The script `scripts/deploy.py` reads from `.env` and writes addresses to `addresses.json` with live contracts. |
+| On-chain deploy | Demo | `scripts/deploy.py` writes placeholder addresses unless `AVALANCHE_CHAIN_PRIVATE_KEY` is set. Current `addresses.json` values are simulation placeholders. |
 | Python RAG auditor | Demo | Ingests `.txt` reports into Chroma, then keyword-matches `"100% complete"` / `"certified"` / `"no outstanding structural defects"`. |
 | In-browser audit button | Demo | `setTimeout` log stream + hardcoded IPFS proof hash. Does not call the Python agent or the contract. |
 | Agent logs in Hub | Demo | Polls `public/agent_logs.json` every 3s, or appends mock logs in the client. |

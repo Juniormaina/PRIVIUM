@@ -3,8 +3,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ethers } from "npm:ethers@6.13.5";
 
 // ──────────────── Config ────────────────
-const FUJI_RPC_URL = Deno.env.get("VITE_AVALANCHE_RPC_URL") || Deno.env.get("AVALANCHE_RPC_URL") || "https://api.avax-test.network/ext/bc/C/rpc";
-const CHAIN_ID = Deno.env.get("VITE_AVALANCHE_CHAIN_ID") || Deno.env.get("AVALANCHE_CHAIN_ID") ? Number(Deno.env.get("VITE_AVALANCHE_CHAIN_ID") || Deno.env.get("AVALANCHE_CHAIN_ID")) : 43113;
+const FUJI_RPC_URL = "https://api.avax-test.network/ext/bc/C/rpc";
+const CHAIN_ID = 43113; // Avalanche Fuji C-Chain — keep in sync with shared/fuji.json
 
 // ──────────────── Interfaces ────────────────
 interface DeployDeedArgs {

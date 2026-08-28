@@ -1,43 +1,8 @@
 {
-  "live": true,
+  "live": false,
   "chainId": 43113,
   "network": "Avalanche Fuji C-Chain",
-  "rpcUrl": "https://api.avax-test.network/ext/bc/C/rpc",
   "explorerUrl": "https://testnet.snowtrace.io",
-  "deployedAt": "2026-08-28T21:56:10.457319+00:00",
-  "deployer": "0x066d4646Ce97959fa45a933065946ED5A162E686",
-  "developer": "0x066d4646Ce97959fa45a933065946ED5A162E686",
-  "agent": "0x066d4646Ce97959fa45a933065946ED5A162E686",
-  "contracts": {
-    "MockUSDC": {
-      "txHash": "76957caa1314c9ae27ba64bcb8dc34c3029a11febd2be7311d7d5c55e9089702",
-      "block": 58045923,
-      "address": "0x8985948ba97cc41a5ffa9a2169d1EDE6552641cb"
-    },
-    "OnChainDeedLog_MalindiCove": {
-      "txHash": "1b8a50f46b4e41bddbd18e280530ec2677d05174bf5eb8503a7fb4c8d802dfcf",
-      "block": 58045924,
-      "address": "0xc4bfACd25d0912b2F806DCF5eEf5CAfA0002d219"
-    },
-    "OnChainDeedLog_WatamuVilla": {
-      "txHash": "df01de551ec8d8e92e1b0c3b47d0fff9f1abbe3379448fa9e5977f9210a533b6",
-      "block": 58045925,
-      "address": "0xC473A9fB13713F36B8d46A5085FFc68d08e512C1"
-    },
-    "OnChainDeedLog_MalindiComm": {
-      "txHash": "4c345e378e1daefc73ec8dbfc634c91407e8f0474f8e9becb291204ef0c9e0bf",
-      "block": 58045927,
-      "address": "0xC2B5241d211e0d3cE6d834d07dCed0eAD4769dF5"
-    },
-    "OnChainDeedLog_WatamuHeights": {
-      "txHash": "6a87fa422d416ff3d7a2dee8c1c18dfafed578dba854d578f7a6653871a577ed",
-      "block": 58045929,
-      "address": "0x71C5Ff329c52a9090bC07c34F009a9e57cc2F9Ce"
-    },
-    "AgenticMilestoneEscrow": {
-      "txHash": "09dbd9b9f0af12f94c0c809d6bd11108e7b5585264bf4254a06dfc9666df0a7b",
-      "block": 58045930,
-      "address": "0x89103b17D6fF9372C58f4848A9c9020D1BDF9783"
-    }
-  }
+  "note": "Placeholder addresses. Run python scripts/deploy.py with AVALANCHE_CHAIN_PRIVATE_KEY set and funded Fuji AVAX to write live contracts.",
+  "contracts": {}
 }

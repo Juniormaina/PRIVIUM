@@ -86,11 +86,11 @@ export default function TreasuryPage() {
     }
   };
 
-  return (
+    return (
     <AppShell>
       <div className="space-y-8 p-6 pb-12">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
+              <div>
             <h1 className="text-3xl font-bold text-white">Portfolio</h1>
             <p className="text-sm text-surface-400">Deed balances from your Fuji wallet — not simulated treasury accounts.</p>
           </div>
@@ -103,8 +103,8 @@ export default function TreasuryPage() {
               <Wallet className="h-10 w-10 text-privium-400" />
               <p className="text-surface-300">Connect a wallet to read on-chain holdings.</p>
               <Button onClick={() => void connect()}>Connect wallet</Button>
-            </CardContent>
-          </Card>
+        </CardContent>
+      </Card>
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -112,23 +112,23 @@ export default function TreasuryPage() {
                 <CardContent className="p-4">
                   <p className="text-[10px] uppercase text-surface-500">AVAX</p>
                   <p className="text-2xl font-semibold text-white">{loading ? '…' : avaxBalance}</p>
-                </CardContent>
-              </Card>
+          </CardContent>
+        </Card>
               <Card className="border-surface-800 bg-surface-900/40">
                 <CardContent className="p-4">
                   <p className="text-[10px] uppercase text-surface-500">mUSDC</p>
                   <p className="text-2xl font-semibold text-white">{loading ? '…' : balances.USDC}</p>
-                </CardContent>
-              </Card>
+          </CardContent>
+        </Card>
               <Card className="border-surface-800 bg-surface-900/40">
                 <CardContent className="p-4">
                   <p className="text-[10px] uppercase text-surface-500">Wallet</p>
                   <a href={addressExplorerUrl(address)} target="_blank" rel="noreferrer" className="text-sm font-mono text-privium-400">
                     {shortAddress(address)}
                   </a>
-                </CardContent>
-              </Card>
-            </div>
+          </CardContent>
+        </Card>
+      </div>
 
             <Card className="border-surface-800 bg-surface-900/40">
               <CardHeader>
@@ -142,18 +142,18 @@ export default function TreasuryPage() {
                     to={`/properties/${p.id}`}
                     className="flex items-center justify-between rounded-lg border border-surface-800 px-4 py-3 hover:border-privium-500/40"
                   >
-                    <div>
+            <div>
                       <p className="text-sm font-medium text-white">{p.name}</p>
                       <p className="text-xs text-surface-500 font-mono">{p.symbol}</p>
-                    </div>
+            </div>
                     <p className="text-lg font-semibold text-privium-400">{balances[p.symbol] || '0.00'}</p>
                   </Link>
                 ))}
                 {holdings.length === 0 && (
                   <p className="text-xs text-surface-500">No shares yet. Buy from the Hub with a wallet signature.</p>
-                )}
-              </CardContent>
-            </Card>
+            )}
+          </CardContent>
+        </Card>
 
             <Card className="border-surface-800 bg-surface-900/40">
               <CardHeader>
@@ -161,8 +161,8 @@ export default function TreasuryPage() {
                   <ArrowUpRight className="h-4 w-4" /> Transfer deeds
                 </CardTitle>
                 <CardDescription>You sign an ERC-20 transfer on Fuji.</CardDescription>
-              </CardHeader>
-              <CardContent>
+          </CardHeader>
+          <CardContent>
                 <form onSubmit={handleTransfer} className="grid gap-3 sm:grid-cols-2">
                   <select
                     value={fromSymbol}
@@ -173,7 +173,7 @@ export default function TreasuryPage() {
                       <option key={p.id} value={p.symbol}>{p.symbol} (bal {balances[p.symbol] || '0.00'})</option>
                     ))}
                   </select>
-                  <input
+              <input
                     value={sendAmount}
                     onChange={(e) => setSendAmount(e.target.value)}
                     placeholder="Shares"
@@ -187,10 +187,10 @@ export default function TreasuryPage() {
                   />
                   <Button type="submit" disabled={sending || !isFuji} className="sm:col-span-2">
                     {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign transfer'}
-                  </Button>
+              </Button>
                 </form>
-              </CardContent>
-            </Card>
+        </CardContent>
+      </Card>
 
             <Card className="border-surface-800 bg-surface-900/40">
               <CardHeader>
