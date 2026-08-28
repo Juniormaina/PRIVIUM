@@ -1,0 +1,357 @@
+[
+  {
+    "timestamp": "2026-08-28T22:33:36.212012",
+    "type": "AUDIT_START",
+    "status": "START",
+    "message": "Starting Autonomous Escrow Auditor Agent RAG Pipeline",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:33:36.214227",
+    "type": "CHROMA_INIT",
+    "status": "INFO",
+    "message": "Initializing Chroma Vector DB local client...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:33:37.985946",
+    "type": "INGEST",
+    "status": "INFO",
+    "message": "Ingesting compliance document: malindi_cove_progress_report.txt into ChromaDB",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:37:04.420587",
+    "type": "CHROMA_INGEST_COMPLETE",
+    "status": "INFO",
+    "message": "Ingested 1 documents successfully.",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:37:04.423168",
+    "type": "QUERY",
+    "status": "INFO",
+    "message": "Performing vector search in Chroma DB. Query: 'Is Milestone 1 (Foundation and Structural Groundwork) 100% complete and certified without defects?'",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:37:05.098752",
+    "type": "RETRIEVAL",
+    "status": "SUCCESS",
+    "message": "Retrieved relevant text chunks from Chroma DB vector store",
+    "details": {
+      "source": "malindi_cove_progress_report.txt",
+      "snippet": "BlockAcre Construction Audit Report\nProperty: Malindi Cove Beachfront Suites (Phase 1)\nDeveloper: Malindi Coastal Developers Ltd.\nAuditor: Lead Engine..."
+    }
+  },
+  {
+    "timestamp": "2026-08-28T22:37:05.100946",
+    "type": "AUDIT_EVAL",
+    "status": "INFO",
+    "message": "Evaluating document content for milestone approval...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:37:05.120929",
+    "type": "AUDIT_DECISION",
+    "status": "SUCCESS",
+    "message": "RAG Audit SUCCESS: Construction progress report explicitly certifies Milestone 1 (Foundation) as 100% complete, verified by County inspectors, signed by Lead Structural Consultant, with zero outstanding defects.",
+    "details": {
+      "proof_hash": "ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u"
+    }
+  },
+  {
+    "timestamp": "2026-08-28T22:37:05.146982",
+    "type": "ON_CHAIN_EXEC_START",
+    "status": "START",
+    "message": "Initiating smart contract transaction execution on Avalanche Fuji Testnet C-Chain...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:37:05.172107",
+    "type": "ON_CHAIN_CONNECT",
+    "status": "INFO",
+    "message": "Connecting to Avalanche Fuji Node RPC: https://api.avax-test.network/ext/bc/C/rpc",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:37:07.950823",
+    "type": "ON_CHAIN_CONNECT",
+    "status": "INFO",
+    "message": "Connected successfully. Network Chain ID: 43113",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:37:07.971188",
+    "type": "ON_CHAIN_WALLET",
+    "status": "INFO",
+    "message": "AI Agent Wallet Address: 0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:15.514319",
+    "type": "AUDIT_START",
+    "status": "START",
+    "message": "Starting Autonomous Escrow Auditor Agent RAG Pipeline",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:15.517082",
+    "type": "CHROMA_INIT",
+    "status": "INFO",
+    "message": "Initializing Chroma Vector DB local client...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:15.819799",
+    "type": "INGEST",
+    "status": "INFO",
+    "message": "Ingesting compliance document: malindi_cove_progress_report.txt into ChromaDB",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:16.918402",
+    "type": "CHROMA_INGEST_COMPLETE",
+    "status": "INFO",
+    "message": "Ingested 1 documents successfully.",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:16.921309",
+    "type": "QUERY",
+    "status": "INFO",
+    "message": "Performing vector search in Chroma DB. Query: 'Is Milestone 1 (Foundation and Structural Groundwork) 100% complete and certified without defects?'",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:17.989362",
+    "type": "RETRIEVAL",
+    "status": "SUCCESS",
+    "message": "Retrieved relevant text chunks from Chroma DB vector store",
+    "details": {
+      "source": "malindi_cove_progress_report.txt",
+      "snippet": "BlockAcre Construction Audit Report\nProperty: Malindi Cove Beachfront Suites (Phase 1)\nDeveloper: Malindi Coastal Developers Ltd.\nAuditor: Lead Engine..."
+    }
+  },
+  {
+    "timestamp": "2026-08-28T22:39:17.992914",
+    "type": "AUDIT_EVAL",
+    "status": "INFO",
+    "message": "Evaluating document content for milestone approval...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:18.023767",
+    "type": "AUDIT_DECISION",
+    "status": "SUCCESS",
+    "message": "RAG Audit SUCCESS: Construction progress report explicitly certifies Milestone 1 (Foundation) as 100% complete, verified by County inspectors, signed by Lead Structural Consultant, with zero outstanding defects.",
+    "details": {
+      "proof_hash": "ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u"
+    }
+  },
+  {
+    "timestamp": "2026-08-28T22:39:18.049135",
+    "type": "ON_CHAIN_EXEC_START",
+    "status": "START",
+    "message": "Initiating smart contract transaction execution on Avalanche Fuji Testnet C-Chain...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:18.074994",
+    "type": "ON_CHAIN_CONNECT",
+    "status": "INFO",
+    "message": "Connecting to Avalanche Fuji Node RPC: https://api.avax-test.network/ext/bc/C/rpc",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:19.484017",
+    "type": "ON_CHAIN_CONNECT",
+    "status": "INFO",
+    "message": "Connected successfully. Network Chain ID: 43113",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:19.502625",
+    "type": "ON_CHAIN_WALLET",
+    "status": "INFO",
+    "message": "AI Agent Wallet Address: 0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:20.019618",
+    "type": "ON_CHAIN_VALIDATION",
+    "status": "WARNING",
+    "message": "Could not read agentAddress from contract (might be mock or contract not active): Could not transact with/call contract function, is contract deployed correctly and chain synced?",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:20.047501",
+    "type": "TX_BUILDING",
+    "status": "INFO",
+    "message": "Building releaseMilestone(15000000000, 'ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u') transaction...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:20.269032",
+    "type": "TX_GAS_CHECK",
+    "status": "INFO",
+    "message": "Agent AVAX Gas Balance: 0.08837999993809152 AVAX",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:20.719495",
+    "type": "TX_BROADCAST",
+    "status": "INFO",
+    "message": "Broadcasting signed transaction to Avalanche Fuji...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:39:20.722293",
+    "type": "TX_DEMO_SUCCESS",
+    "status": "SUCCESS",
+    "message": "Autonomous transaction signed and simulated successfully (RPC / Deployment Dry Run): 'SignedTransaction' object has no attribute 'rawTransaction'",
+    "details": {
+      "contract_address": "0x1a8C88f7C8C3D6B9a1D9988F7c8B3d6b9A12108B",
+      "amount_usdc": "15,000 USDC",
+      "proof_hash": "ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u",
+      "tx_hash": "0x7777777777777777777777777777777777777777777777777777777777777777"
+    }
+  },
+  {
+    "timestamp": "2026-08-28T22:40:53.515281",
+    "type": "AUDIT_START",
+    "status": "START",
+    "message": "Starting Autonomous Escrow Auditor Agent RAG Pipeline",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:40:53.519585",
+    "type": "CHROMA_INIT",
+    "status": "INFO",
+    "message": "Initializing Chroma Vector DB local client...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:40:53.886760",
+    "type": "INGEST",
+    "status": "INFO",
+    "message": "Ingesting compliance document: malindi_cove_progress_report.txt into ChromaDB",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:40:54.976228",
+    "type": "CHROMA_INGEST_COMPLETE",
+    "status": "INFO",
+    "message": "Ingested 1 documents successfully.",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:40:54.980268",
+    "type": "QUERY",
+    "status": "INFO",
+    "message": "Performing vector search in Chroma DB. Query: 'Is Milestone 1 (Foundation and Structural Groundwork) 100% complete and certified without defects?'",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:40:56.561138",
+    "type": "RETRIEVAL",
+    "status": "SUCCESS",
+    "message": "Retrieved relevant text chunks from Chroma DB vector store",
+    "details": {
+      "source": "malindi_cove_progress_report.txt",
+      "snippet": "BlockAcre Construction Audit Report\nProperty: Malindi Cove Beachfront Suites (Phase 1)\nDeveloper: Malindi Coastal Developers Ltd.\nAuditor: Lead Engine..."
+    }
+  },
+  {
+    "timestamp": "2026-08-28T22:40:56.565234",
+    "type": "AUDIT_EVAL",
+    "status": "INFO",
+    "message": "Evaluating document content for milestone approval...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:40:56.596863",
+    "type": "AUDIT_DECISION",
+    "status": "SUCCESS",
+    "message": "RAG Audit SUCCESS: Construction progress report explicitly certifies Milestone 1 (Foundation) as 100% complete, verified by County inspectors, signed by Lead Structural Consultant, with zero outstanding defects.",
+    "details": {
+      "proof_hash": "ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u"
+    }
+  },
+  {
+    "timestamp": "2026-08-28T22:40:56.678793",
+    "type": "ON_CHAIN_EXEC_START",
+    "status": "START",
+    "message": "Initiating smart contract transaction execution on Avalanche Fuji Testnet C-Chain...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:40:56.849755",
+    "type": "ON_CHAIN_CONNECT",
+    "status": "INFO",
+    "message": "Connecting to Avalanche Fuji Node RPC: https://api.avax-test.network/ext/bc/C/rpc",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:40:59.833944",
+    "type": "ON_CHAIN_CONNECT",
+    "status": "INFO",
+    "message": "Connected successfully. Network Chain ID: 43113",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:40:59.851786",
+    "type": "ON_CHAIN_WALLET",
+    "status": "INFO",
+    "message": "AI Agent Wallet Address: 0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:41:00.815908",
+    "type": "ON_CHAIN_VALIDATION",
+    "status": "WARNING",
+    "message": "Could not read agentAddress from contract (might be mock or contract not active): Could not transact with/call contract function, is contract deployed correctly and chain synced?",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:41:00.820707",
+    "type": "TX_BUILDING",
+    "status": "INFO",
+    "message": "Building releaseMilestone(15000000000, 'ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u') transaction...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:41:01.092523",
+    "type": "TX_GAS_CHECK",
+    "status": "INFO",
+    "message": "Agent AVAX Gas Balance: 0.08837999993809152 AVAX",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:41:01.601242",
+    "type": "TX_BROADCAST",
+    "status": "INFO",
+    "message": "Broadcasting signed transaction to Avalanche Fuji...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:41:01.811143",
+    "type": "TX_PENDING",
+    "status": "INFO",
+    "message": "Transaction broadcasted. Hash: 1aad97c7a242f0573d06b64ae522f3e11a8a9551c4e48eda901305747d013d51. Waiting for block receipt...",
+    "details": {}
+  },
+  {
+    "timestamp": "2026-08-28T22:41:03.468813",
+    "type": "TX_SUCCESS",
+    "status": "SUCCESS",
+    "message": "Autonomous milestone funding release successfully unlocked on-chain!",
+    "details": {
+      "contract_address": "0x1a8C88f7C8C3D6B9a1D9988F7c8B3d6b9A12108B",
+      "amount_usdc": "15,000 USDC",
+      "proof_hash": "ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u",
+      "tx_hash": "1aad97c7a242f0573d06b64ae522f3e11a8a9551c4e48eda901305747d013d51",
+      "block_number": 58043722
+    }
+  }
+]

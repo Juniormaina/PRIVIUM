@@ -1,53 +1,103 @@
-# PRIVIUM — Enterprise Treasury & Payroll Platform
+# BlockAcre — Fractional Real Estate & Autonomous AI Escrow Audits on Avalanche
 
-Privium is an AI‑powered blockchain solution built on the Avalanche ecosystem.  
-It streamlines **enterprise treasury management** and **payroll automation**, combining speed, transparency, and security with user‑friendly design.
+BlockAcre is a Web3 fractional real estate ownership and autonomous milestone-based escrow platform built on the **Avalanche Fuji C-Chain**. It tokenizes high-yield properties in coastal hotspots (like Malindi and Watamu) into liquid, fractional deeds, allowing retail investors and the global Kenyan diaspora to participate in premium property yields starting from just KES 1,000.
 
----
-
-## 🚀 Features
-- **Treasury Management** — Secure, on‑chain handling of enterprise funds  
-- **Payroll Automation** — Tokenized payroll disbursement with low fees  
-- **Multi‑Channel Notifications** — Slack/Discord bots and email alerts  
-- **Fiat ↔ Crypto Bridge** — Integration with X‑Pesa for seamless conversions  
-- **Scalable Deployment** — Hosted and prototyped via Natively AI Builder  
+To solve the trust deficit in property development, BlockAcre implements an **Autonomous Escrow Auditor Agent** that evaluates construction progress reports using a Vector RAG pipeline (Chroma DB) and executes on-chain release payloads autonomously upon verified milestone completion.
 
 ---
 
-## ⚙️ Tech Stack
-- **Frontend:** React + Next.js  
-- **Backend:** Node.js + Express  
-- **Database:** PostgreSQL  
-- **Blockchain Layer:** Avalanche C‑Chain (smart contracts)  
-- **Deployment:** Natively AI Builder  
+## 🚀 Key Innovation Highlights (Judging Criteria)
+
+### 1. Technical Implementation
+- **Solidity Smart Contracts**: Custom-built, lightweight, and self-contained contracts:
+  - [`OnChainDeedLog.sol`](contracts/OnChainDeedLog.sol): Tokenizes property assets into ERC20-compliant fractional deeds representing legal ownership shares with property metadata (Valuation, Location, Annual Yield, IPFS Deed Hash).
+  - [`AgenticMilestoneEscrow.sol`](contracts/AgenticMilestoneEscrow.sol): Holds developer development funds in stablecoins. Implements verified agent wallet constraints. Only the Auditor Agent can trigger milestone releases.
+- **Autonomous RAG Agent**: A Python service [`auditor_agent.py`](scripts/agent/auditor_agent.py) integrating:
+  - **Chroma DB**: Vector database used to ingest construction progress reports, engineering audits, and regulatory certificates.
+  - **AI Reasoning**: Checks completion reports, extracts compliance milestones, and verifies structural sign-offs.
+  - **Web3.py**: Autonomously signs and broadcasts the `releaseMilestone(amount, proofHash)` transaction on the Avalanche Fuji network when verification passes.
+
+### 2. Ecosystem Integration (Avalanche & Web3)
+- **Avalanche Fuji C-Chain**: Leverages Avalanche's near-instant transaction finality and sub-penny gas fees to make micro-fractional investments viable.
+- **Core Wallet / Web3 Connection**: Seamless browser-wallet connection using Ethers.js in the frontend to track deed balances and interact with the contracts.
+- **M-Pesa to USDC Payment Bridge**: Integrates a mock mobile-money checkout flow that converts local fiat (KES) to stablecoin value and mints fractional deeds directly to the investor's Avalanche Core wallet in real time.
+
+### 3. Business Model & Tokenomics
+We embed the platform monetization directly into the smart contract escrow settlement layer:
+- **1.5% Transaction Fee**: Paid on escrow deposits/token buys.
+- **1.0% Annual Management Fee**: Charged for property upkeep/administration.
+- **0.5% Escrow Settlement Fee**: Collected upon milestone releases.
+- **97.0% Net Funds**: Disbursed to developers upon successful completion.
+
+### 4. Product-Market Fit & Go-To-Market (GTM)
+- **The Problem**: Kenyan diaspora members send billions in remittances annually for real estate development but face high exit scams, misallocated funds, and lack of transparency.
+- **Product-Market Fit**: BlockAcre replaces human trust with on-chain accountability. Investors know their funds are locked in escrow and only released when the independent AI auditor verifies physical progress.
+- **Go-To-Market Strategy**: Partnering with **Kenyan Diaspora Associations** in the US, UK, and Middle East to market high-yield coastal properties (Watamu beach villas, Malindi resorts) as transparent, hands-off yield products.
 
 ---
 
-## 🔌 APIs & Integrations
-- **Avalanche RPC APIs** — Smart contract interaction  
-- **Core Wallet / Web3.js / Ethers.js** — Wallet connection & transaction signing  
-- **Supabase** — Authentication, secure storage, real‑time sync  
-- **GitHub Actions** — CI/CD pipeline for automated builds  
+## 🏗️ Technical Architecture
+
+```mermaid
+graph TD
+    Investor[Kenyan/Diaspora Investor] -->|1. Connect Core Wallet| Frontend[React Dashboard]
+    Investor -->|2. KES Deposit via M-Pesa| Mpesa[M-Pesa Bridge]
+    Mpesa -->|3. Mint fractional deeds| DeedToken[OnChainDeedLog Contract]
+    
+    Developer[Coastal Developer] -->|4. Upload Progress Report| Docs[Report Repository]
+    
+    Agent[Autonomous AI Auditor] -->|5. Ingest Reports| Chroma[(Chroma Vector DB)]
+    Agent -->|6. Perform RAG Audit| Query[RAG Analysis]
+    
+    Query -->|7. Verify 100% Completion| Escrow[AgenticMilestoneEscrow Contract]
+    Escrow -->|8. Deduct Fees & Release Net Funds| DeveloperAddress[Developer Wallet]
+```
 
 ---
 
-## 🌐 Live Demo
-Privium is deployed on Natively AI Builder:  
-[Preview Link](https://5572uvkvn79jijpliozjkbxj9-5173.preview.nativelyai.app)
+## ⚙️ Quick Start & Setup
+
+### Prerequisites
+- Node.js (v18+)
+- Python (v3.10+)
+- Metamask or Avalanche Core Wallet extension configured to **Avalanche Fuji Testnet**.
+
+### 1. Install Dependencies
+```bash
+# Install frontend and compiler dependencies
+npm install
+
+# Install python requirements for AI Auditor Agent
+pip install web3 chromadb python-dotenv
+```
+
+### 2. Compile Smart Contracts
+Solidity contracts are compiled, generating JSON artifacts for Deno Edge Functions and Python Web3.py execution:
+```bash
+node scripts/compile.cjs
+```
+
+### 3. Deploy/Mock Contracts
+Initialize simulation addresses in the project configs:
+```bash
+python scripts/deploy.py
+```
+*Note: To run on-chain, configure `AVALANCHE_CHAIN_PRIVATE_KEY` in a `.env` file first.*
+
+### 4. Run the Frontend Dashboard
+```bash
+npm run dev
+```
+
+### 5. Run the Autonomous AI Auditor Agent
+Ingest developer documents and trigger the autonomous RAG compliance checks and on-chain release execution:
+```bash
+python scripts/agent/auditor_agent.py
+```
+Reasoning logs are written to `public/agent_logs.json` and stream live on the Web UI.
 
 ---
 
-## 📌 Vision
-Privium aims to empower enterprises with **trustworthy, scalable, and automated financial tools**.  
-By merging blockchain transparency with AI‑driven workflows, it reduces friction in treasury operations and payroll management.
-
----
-
-## 👥 Team
-- Junior Antony Maina — Founder & Developer
-
----
-
-## 📫 Contact
-- GitHub: [Juniormaina](https://github.com/Juniormaina)  
-- Email: junior@trisphere.space  
+## 👥 Hackathon Team
+- **Team 1 Kenya Mini Hack Cohort 3**
+- Focus: Building Agentic Systems (Problem Statement 01: Fractional Real Estate Ownership)

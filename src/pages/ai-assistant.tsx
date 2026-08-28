@@ -54,14 +54,14 @@ const AVALANCHE_CHAIN_ID = '0xa86a'; // 43114
 const WELCOME_MESSAGE: ChatMessage = {
   role: 'assistant',
   content:
-    "Welcome. I'm **PRIVIUM AI**, your enterprise Treasury & Payroll Co-Pilot on the Avalanche blockchain.\n\nI can assist with:\n\n• **Batch Payroll Preparation** — Calculate withholdings, USDC/AVAX conversions, and draft multi-wallet distribution payloads\n• **Treasury Rebalancing** — Analyze yield opportunities, propose vault allocations, and stage transfer transactions\n• **Audit & Anomaly Detection** — Review C-Chain activity, cross-reference block hashes, and flag unusual patterns\n\n**Please note:** I prepare and stage transactions for your review. I cannot sign or execute any on-chain movement — all transactions require your explicit multi-sig approval.\n\nHow can I assist you today?",
+    "Welcome. I'm the **BlockAcre AI Auditor**, specializing in autonomous escrow audits and fractional real estate compliance on the Avalanche C-Chain.\n\nI can assist with:\n\n• **Milestone Document Audit** — Review construction progress reports using RAG via Chroma DB\n• **Escrow Verification** — Check compliance certificates and County inspector approvals\n• **On-Chain Milestone Release** — Authorize and trigger funding disbursements from the Agentic Escrow contract\n\nHow can I assist you with real estate tracking or progress audits today?",
 };
 
 const SUGGESTIONS = [
-  'Prepare payroll for the Engineering team this month',
-  'Are there yield opportunities for our idle USDC?',
-  'Review recent Avalanche C-Chain activity for anomalies',
-  'Analyze our treasury portfolio health',
+  'Run audit on Malindi Cove Phase 1 progress report',
+  'Verify construction compliance for Watamu Heights',
+  'Check current locked escrow balance for Malindi',
+  'Explain the 3% business fee breakdown'
 ];
 
 const FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL || 'https://mfxkgqrwwyvpdjvdtuwj.supabase.co'}/functions/v1/ai-assistant`;
@@ -491,8 +491,8 @@ export default function AIAssistantPage() {
           <Bot className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-lg font-semibold text-surface-100">PRIVIUM AI</h1>
-          <p className="text-xs text-surface-500">Treasury & Payroll Co-Pilot • Avalanche</p>
+          <h1 className="text-lg font-semibold text-surface-100">BlockAcre AI Auditor</h1>
+          <p className="text-xs text-surface-500">Escrow Auditor Agent • Avalanche C-Chain</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {hasActions && (

@@ -1,0 +1,24 @@
+BlockAcre Construction Audit Report
+Property: Malindi Cove Beachfront Suites (Phase 1)
+Developer: Malindi Coastal Developers Ltd.
+Auditor: Lead Engineering Consultant (Nairobi)
+Date: August 28, 2026
+
+DOCUMENT SUMMARY:
+This document certifies the completion of Phase 1 (Foundation and Structural Groundwork) for the Malindi Cove Beachfront Suites project.
+
+DETAILED ASSESSMENT:
+1. Excavation: Excavation of the primary footprint is 100% completed. Subgrade soil compaction testing meets international structural standards (Report Ref: MC-EXC-04).
+2. Steel Reinforcement: Rebar placement for footings and columns has been completed and verified. Concrete cover requirements of 75mm achieved.
+3. Concrete Pouring: Concrete pour for the foundation slab was completed on August 15, 2026. Cylindrical compression tests at 7-day and 28-day intervals show a strength of 35 MPa, exceeding the minimum design requirement of 30 MPa.
+4. Curing & Waterproofing: Curing period completed. Waterproofing membrane has been applied and tested for leaks. No moisture egress detected.
+5. Regulatory Compliance: County Government of Kilifi structural inspectors visited the site on August 24, 2026, and signed off on the structural integrity certificate.
+
+CONCLUSION:
+We hereby certify that **Milestone 1 (Foundation and Structural Groundwork)** is **100% complete** and in full compliance with construction plans. There are no outstanding structural defects or remediation items. The developer has fulfilled all requirements to unlock the Phase 1 milestone funding allocation of 15,000 USDC.
+
+Signed:
+Eng. Davis Omwamba, R.Eng
+Lead Structural Consultant
+MC-OMWAMBA-ASSOC
+Proof Hash Reference: ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u

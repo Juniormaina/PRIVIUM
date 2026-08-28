@@ -5,7 +5,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { GuestRoute } from '../components/guards/guest-route';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Building2 } from 'lucide-react';
 import { SiGithub } from 'react-icons/si';
 import { toast } from 'sonner';
 
@@ -44,7 +44,7 @@ export default function SignupPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password || !fullName) {
+    if (!fullName || !email || !password) {
       toast.error('Please fill in all fields');
       return;
     }
@@ -63,35 +63,34 @@ export default function SignupPage() {
     if (result.error) {
       toast.error(result.error);
     } else {
-      toast.success('Account created! Welcome to PRIVIUM.');
+      toast.success('Account created! Welcome to BlockAcre.');
       navigate('/dashboard');
     }
   };
 
   return (
     <GuestRoute>
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-40 right-0 h-[500px] w-[500px] rounded-full bg-privium-500/10 blur-3xl" />
-          <div className="absolute -bottom-40 left-0 h-[400px] w-[400px] rounded-full bg-accent/5 blur-3xl" />
-        </div>
+      <div className="relative flex min-h-screen items-center justify-center bg-surface-950 px-4 py-12">
+        {/* Background gradient */}
+        <div className="absolute -top-40 right-0 h-[500px] w-[500px] rounded-full bg-blockacre-500/10 blur-3xl" />
+        <div className="absolute -bottom-40 left-0 h-[500px] w-[500px] rounded-full bg-emerald-500/5 blur-3xl" />
 
         <div className="relative w-full max-w-md">
           <div className="mb-8 text-center">
             <div className="inline-flex items-center justify-center mb-4">
-              <img src="/privium.svg" alt="PRIVIUM" className="h-14 w-14" />
+              <Building2 className="h-14 w-14 text-blockacre-500" />
             </div>
             <h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100">Create your account</h1>
             <p className="mt-1 text-sm text-surface-500">
-              Join the enterprise treasury platform
+              Join the agentic real estate platform
             </p>
           </div>
 
           <Card>
             <CardHeader className="text-center">
-              <CardTitle>Get started with PRIVIUM</CardTitle>
+              <CardTitle>Get started with BlockAcre</CardTitle>
               <CardDescription>
-                Enterprise-grade treasury and payroll management
+                Fractional real estate & escrow management
               </CardDescription>
             </CardHeader>
             <CardContent>

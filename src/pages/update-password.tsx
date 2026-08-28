@@ -4,7 +4,7 @@ import { useAuth } from '../providers/auth-provider';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { ArrowRight, Lock, Eye, EyeOff } from 'lucide-react';
+import { ArrowRight, Lock, Eye, EyeOff, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function UpdatePasswordPage() {
@@ -13,66 +13,71 @@ export default function UpdatePasswordPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const { updatePassword } = useAuth();
+  const { updatePassword, getSession } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Supabase restores the session from the hash fragment on the redirect URL.
-    // Give it a tick to process before showing the form.
-    const timer = setTimeout(() => setIsReady(true), 500);
-    return () => clearTimeout(timer);
-  }, []);
+    // Check if we have a hash in the URL or a valid session
+    // Supabase password recovery redirects with hash fragments
+    const checkSession = async () => {
+      const session = await getSession();
+      if (!session && !window.location.hash) {
+        toast.error('Invalid or expired password reset link');
+        navigate('/login');
+        return;
+      }
+      setIsReady(true);
+    };
+    checkSession();
+  }, [navigate, getSession]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!password) {
-      toast.error('Please enter a new password');
-      return;
-    }
-    if (password.length < 8) {
-      toast.error('Password must be at least 8 characters');
+    if (!password || !confirmPassword) {
+      toast.error('Please fill in all fields');
       return;
     }
     if (password !== confirmPassword) {
       toast.error('Passwords do not match');
       return;
     }
-
+    if (password.length < 6) {
+      toast.error('Password must be at least 6 characters');
+      return;
+    }
     setIsLoading(true);
     const result = await updatePassword(password);
     setIsLoading(false);
-
-    if (result.error) {
-      toast.error(result.error);
+    if (!result.success) {
+      toast.error(result.error || 'Failed to update password');
     } else {
-      toast.success('Password updated successfully');
-      navigate('/dashboard', { replace: true });
+      toast.success('Password updated successfully! Logging you in...');
+      navigate('/dashboard');
     }
   };
 
   if (!isReady) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-privium-500 border-t-transparent" />
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-blockacre-500 border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 right-0 h-[500px] w-[500px] rounded-full bg-privium-500/10 blur-3xl" />
-        <div className="absolute -bottom-40 left-0 h-[400px] w-[400px] rounded-full bg-accent/5 blur-3xl" />
-      </div>
+    <div className="relative flex min-h-screen items-center justify-center bg-surface-950 px-4 py-12">
+      {/* Background gradient */}
+      <div className="absolute -top-40 right-0 h-[500px] w-[500px] rounded-full bg-blockacre-500/10 blur-3xl" />
+      <div className="absolute -bottom-40 left-0 h-[500px] w-[500px] rounded-full bg-emerald-500/5 blur-3xl" />
 
       <div className="relative w-full max-w-md">
         <div className="mb-8 text-center">
           <div className="inline-flex items-center justify-center mb-4">
-            <img src="/privium.svg" alt="PRIVIUM" className="h-14 w-14" />
+            <Building2 className="h-14 w-14 text-blockacre-500" />
           </div>
-          <h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100">PRIVIUM</h1>
+          <h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100">BlockAcre</h1>
           <p className="mt-1 text-sm text-surface-500">
-            Enterprise Treasury & Payroll Platform
+            Agentic Fractional Real Estate
           </p>
         </div>
 

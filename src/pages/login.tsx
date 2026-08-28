@@ -5,7 +5,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { GuestRoute } from '../components/guards/guest-route';
-import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Building2 } from 'lucide-react';
 import { SiGithub } from 'react-icons/si';
 import { toast } from 'sonner';
 
@@ -51,32 +51,29 @@ export default function LoginPage() {
     const result = await signIn(email, password);
     setIsLoading(false);
 
-    if (result.error) {
-      toast.error(result.error);
+    if (!result.success) {
+      toast.error(result.error || 'Failed to sign in');
     } else {
-      toast.success('Welcome back to PRIVIUM');
-      navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
     }
   };
 
   return (
     <GuestRoute>
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
-        {/* Background effect */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-40 right-0 h-[500px] w-[500px] rounded-full bg-privium-500/10 blur-3xl" />
-          <div className="absolute -bottom-40 left-0 h-[400px] w-[400px] rounded-full bg-accent/5 blur-3xl" />
-        </div>
+      <div className="relative flex min-h-screen items-center justify-center bg-surface-950 px-4 py-12">
+        {/* Background gradient */}
+        <div className="absolute -top-40 right-0 h-[500px] w-[500px] rounded-full bg-blockacre-500/10 blur-3xl" />
+        <div className="absolute -bottom-40 left-0 h-[500px] w-[500px] rounded-full bg-emerald-500/5 blur-3xl" />
 
         <div className="relative w-full max-w-md">
           {/* Logo */}
           <div className="mb-8 text-center">
             <div className="inline-flex items-center justify-center mb-4">
-              <img src="/privium.svg" alt="PRIVIUM" className="h-14 w-14" />
+              <Building2 className="h-14 w-14 text-blockacre-500" />
             </div>
-            <h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100">PRIVIUM</h1>
+            <h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100">BlockAcre</h1>
             <p className="mt-1 text-sm text-surface-500">
-              Enterprise Treasury & Payroll Platform
+              Agentic Fractional Real Estate
             </p>
           </div>
 

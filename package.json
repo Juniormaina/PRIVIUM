@@ -1,7 +1,9 @@
 {
-  "name": "privium",
+  "name": "blockacre",
+  "description": "BlockAcre - Agentic Fractional Real Estate on Avalanche",
+  "author": "BlockAcre Hackathon Team",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --force",

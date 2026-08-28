@@ -27,16 +27,14 @@ interface NavItem {
 }
 
 const mainNavItems: NavItem[] = [
-  { label: 'Dashboard', href: '/dashboard', icon: <LayoutDashboard className="h-5 w-5" /> },
-  { label: 'Treasury', href: '/treasury', icon: <Wallet className="h-5 w-5" /> },
-  { label: 'Payroll', href: '/payroll', icon: <DollarSign className="h-5 w-5" /> },
-  { label: 'Privy', href: '/ai-assistant', icon: <Bot className="h-5 w-5" /> },
-  { label: 'Organization', href: '/organization', icon: <Building2 className="h-5 w-5" /> },
+  { label: 'Properties', href: '/dashboard', icon: <Building2 className="h-5 w-5" /> },
+  { label: 'My Portfolio', href: '/treasury', icon: <Wallet className="h-5 w-5" /> },
+  { label: 'Agentic Escrow', href: '/ai-assistant', icon: <Bot className="h-5 w-5" /> },
+  { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5" /> },
 ];
 
 const bottomNavItems: NavItem[] = [
   { label: 'Admin', href: '/admin', icon: <Shield className="h-5 w-5" /> },
-  { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5" /> },
 ];
 
 interface SidebarProps {
@@ -88,11 +86,11 @@ export function Sidebar({ isMobileOpen, onMobileClose }: SidebarProps) {
       {/* Logo */}
       <div className={cn('flex h-16 items-center border-b border-surface-800 px-4', collapsed && 'justify-center')}>
         <div className="flex items-center gap-3">
-          <img src="/privium.svg" alt="PRIVIUM" className="h-8 w-8" />
+          <Building2 className="h-8 w-8 text-privium-400" />
           {!collapsed && (
             <div className="flex flex-col">
-              <span className="text-sm font-semibold text-surface-100">PRIVIUM</span>
-              <span className="text-[10px] text-surface-500">Enterprise Treasury</span>
+              <span className="text-sm font-semibold text-surface-100">BlockAcre</span>
+              <span className="text-[10px] text-surface-500">Fractional Real Estate</span>
             </div>
           )}
         </div>
@@ -189,8 +187,11 @@ export function Sidebar({ isMobileOpen, onMobileClose }: SidebarProps) {
           <aside className="fixed left-0 top-0 h-full w-60 z-50 bg-surface-950 border-r border-surface-800 animate-in slide-in-from-left duration-200">
             <div className="flex h-16 items-center justify-between px-4 border-b border-surface-800">
               <div className="flex items-center gap-3">
-                <img src="/privium.svg" alt="PRIVIUM" className="h-8 w-8" />
-                <span className="text-sm font-semibold text-surface-100">PRIVIUM</span>
+                <Building2 className="h-8 w-8 text-blockacre-500" />
+                <div className="flex flex-col">
+                  <span className="text-sm font-semibold text-surface-100">BlockAcre</span>
+                  <span className="text-[10px] text-surface-500">Fractional Real Estate</span>
+                </div>
               </div>
               <button
                 onClick={onMobileClose}
