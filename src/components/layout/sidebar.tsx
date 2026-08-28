@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../providers/auth-provider';
 import { Avatar } from '../ui/avatar';
-import { Button } from '../ui/button';
 
 interface NavItem {
   label: string;
@@ -23,9 +22,9 @@ interface NavItem {
 }
 
 const mainNavItems: NavItem[] = [
-  { label: 'Properties', href: '/dashboard', icon: <Building2 className="h-5 w-5" /> },
-  { label: 'My Portfolio', href: '/treasury', icon: <Wallet className="h-5 w-5" /> },
-  { label: 'Agentic Escrow', href: '/ai-assistant', icon: <Bot className="h-5 w-5" /> },
+  { label: 'Listings', href: '/dashboard', icon: <Building2 className="h-5 w-5" /> },
+  { label: 'Portfolio', href: '/treasury', icon: <Wallet className="h-5 w-5" /> },
+  { label: 'Escrow help', href: '/ai-assistant', icon: <Bot className="h-5 w-5" /> },
   { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5" /> },
 ];
 

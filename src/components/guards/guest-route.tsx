@@ -1,13 +1,29 @@
 import { type ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../providers/auth-provider';
 
 interface GuestRouteProps {
   children: ReactNode;
 }
 
+export function postAuthPath(from: unknown): string {
+  if (
+    from &&
+    typeof from === 'object' &&
+    'pathname' in from &&
+    typeof (from as { pathname: string }).pathname === 'string'
+  ) {
+    const path = (from as { pathname: string }).pathname;
+    if (path.startsWith('/') && path !== '/login' && path !== '/signup') {
+      return `${path}${(from as { search?: string }).search ?? ''}${(from as { hash?: string }).hash ?? ''}`;
+    }
+  }
+  return '/dashboard';
+}
+
 export function GuestRoute({ children }: GuestRouteProps) {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -21,7 +37,7 @@ export function GuestRoute({ children }: GuestRouteProps) {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={postAuthPath(location.state?.from)} replace />;
   }
 
   return <>{children}</>;

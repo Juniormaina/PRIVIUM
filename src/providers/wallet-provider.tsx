@@ -26,7 +26,7 @@ interface WalletContextValue {
   connect: () => Promise<string>;
   disconnect: () => Promise<void>;
   getSigner: () => Promise<JsonRpcSigner>;
-  refreshBalance: () => Promise<void>;
+  refreshBalance: (wallet?: string) => Promise<void>;
 }
 
 const WalletContext = createContext<WalletContextValue | null>(null);

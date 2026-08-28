@@ -48,19 +48,13 @@ export default function LandingPage() {
             <button onClick={() => scrollTo('properties')} className="text-sm text-surface-400 hover:text-surface-100 transition-colors cursor-pointer">Coastal Properties</button>
           </nav>
           <div className="flex items-center gap-3">
-            <WalletSignInButton label="Connect wallet" size="sm" className="hidden sm:inline-flex" />
             <Link
               to="/login"
               className="text-sm font-medium text-surface-300 hover:text-surface-100 transition-colors px-3 py-2"
             >
-              Sign in
+              Email sign in
             </Link>
-            <Link to="/signup">
-              <Button className="text-sm bg-blockacre-500 hover:bg-blockacre-600 text-white font-semibold">
-                Get started
-                <ArrowRight className="ml-1.5 h-4 w-4" />
-              </Button>
-            </Link>
+            <WalletSignInButton label="Connect wallet" size="sm" />
           </div>
         </div>
       </header>
@@ -108,15 +102,16 @@ export default function LandingPage() {
           <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
             <WalletSignInButton
               variant="default"
-              label="Sign in with wallet"
+              label="Connect wallet and enter"
               className="h-12 px-8 text-base bg-blockacre-500 hover:bg-blockacre-600 text-white font-semibold shadow-lg shadow-blockacre-500/10"
             />
-            <Link to="/signup">
-              <Button size="lg" className="h-12 px-8 text-base bg-blockacre-500 hover:bg-blockacre-600 text-white font-semibold shadow-lg shadow-blockacre-500/10 active:scale-[0.98] transition-transform">
-                Start with email
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
-            </Link>
+            <button
+              type="button"
+              onClick={() => scrollTo('properties')}
+              className="inline-flex h-12 items-center px-8 text-base rounded-lg border border-surface-700 text-surface-300 hover:bg-surface-800"
+            >
+              Browse listings
+            </button>
           </div>
 
           <div className="mt-12 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs text-surface-500 border-t border-surface-800/60 pt-8 max-w-3xl mx-auto">
@@ -264,14 +259,15 @@ export default function LandingPage() {
                   <h3 className="text-lg font-semibold text-surface-100">{prop.name}</h3>
                   <p className="mt-1 text-sm text-surface-400">{prop.location}</p>
                   <p className="mt-3 text-xs text-surface-500">{prop.milestones[0]?.title}</p>
+                  <span className="mt-4 inline-flex text-sm font-medium text-blockacre-400">View listing →</span>
                 </div>
               </Link>
             ))}
           </div>
           <div className="mt-10 text-center">
-            <Link to="/signup">
+            <Link to="/login">
               <Button className="bg-blockacre-500 hover:bg-blockacre-600 text-white font-semibold">
-                Open the Hub
+                Sign in to buy
                 <ArrowRight className="ml-1.5 h-4 w-4" />
               </Button>
             </Link>

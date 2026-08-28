@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { AppShell } from '../components/layout/app-shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -300,14 +301,16 @@ export default function SettingsPage() {
                         <p className="font-semibold text-surface-100">{avaxBalance}</p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-3 text-xs">
-                      <a href={FUJI.faucetUrl} target="_blank" rel="noreferrer" className="text-privium-400 underline">
-                        Fuji AVAX faucet
+                    <div className="flex flex-wrap gap-2">
+                      <a href={FUJI.faucetUrl} target="_blank" rel="noreferrer">
+                        <Button variant="outline" size="sm">AVAX faucet</Button>
                       </a>
-                      <a href={FUJI.explorerUrl} target="_blank" rel="noreferrer" className="text-privium-400 underline">
-                        Testnet Snowtrace
+                      <a href={FUJI.explorerUrl} target="_blank" rel="noreferrer">
+                        <Button variant="outline" size="sm">Snowtrace</Button>
                       </a>
-                      <span className="text-surface-500 font-mono">{FUJI.rpcUrl}</span>
+                      <Link to="/dashboard">
+                        <Button variant="outline" size="sm">Listings</Button>
+                      </Link>
                     </div>
                   </CardContent>
                 </Card>

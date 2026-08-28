@@ -12,20 +12,17 @@ import {
   shortAddress,
   txExplorerUrl,
 } from '../lib/fuji';
-import { PROPERTY_DATA, PROPERTIES_LIST, isSoldOut, remainingShares } from '../lib/properties';
+import { PROPERTIES_LIST, isSoldOut, remainingShares } from '../lib/properties';
 import { emptyBalances, readAllDeedSupplies, readDeedBalances, readEscrow, useFujiLive, type EscrowSnapshot } from '../hooks/use-fuji';
-import { useBuy } from '../hooks/use-buy';
 import addresses from '../lib/addresses.json';
 import {
-  Loader2,
   ShieldCheck,
   CheckCircle,
   FileText,
   AlertTriangle,
-  Coins,
-  Check,
   RefreshCw,
   ExternalLink,
+  Bot,
 } from 'lucide-react';
 
 const ESCROW_FEE_BPS = 300;
@@ -55,13 +52,6 @@ export default function DashboardPage() {
 
   const [tokenBalances, setTokenBalances] = useState<Record<string, string>>(emptyBalances);
   const [supplies, setSupplies] = useState<Record<string, number | null>>({});
-  const [selectedProperty, setSelectedProperty] = useState<keyof typeof PROPERTY_DATA>('malindi');
-  const [usdcAmount, setUsdcAmount] = useState('50');
-
-  const currentProperty = PROPERTY_DATA[selectedProperty];
-  const minted = supplies[currentProperty.id] ?? null;
-  const buy = useBuy(live, tokenBalances.USDC || '0.00', minted);
-
   const [escrow, setEscrow] = useState<EscrowSnapshot | null>(null);
   const [releaseTxHash, setReleaseTxHash] = useState('');
   const [releaseProof, setReleaseProof] = useState('');
@@ -112,12 +102,6 @@ export default function DashboardPage() {
     void refreshChain();
   }, [refreshChain, live, address]);
 
-  const handleBuy = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const ok = await buy.execute(currentProperty, parseFloat(usdcAmount));
-    if (ok) await refreshChain(address ?? undefined);
-  };
-
   const deposited = escrow?.deposited ?? '0.00';
   const released = escrow?.released ?? '0.00';
   const remaining = escrow?.remaining ?? '0.00';
@@ -139,8 +123,8 @@ export default function DashboardPage() {
 
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white">BlockAcre Hub</h1>
-            <p className="text-sm text-surface-400">On-chain deeds and escrow on Fuji</p>
+            <h1 className="text-3xl font-bold tracking-tight text-white">Listings</h1>
+            <p className="text-sm text-surface-400">Open a listing to buy. Escrow below is read-only.</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Badge variant={live ? 'success' : 'warning'} className="border-none font-mono text-[10px]">
@@ -161,9 +145,11 @@ export default function DashboardPage() {
         )}
 
         <div className="grid gap-6 md:grid-cols-2">
-          {PROPERTIES_LIST.map((prop) => (
-            <Link key={prop.id} to={`/properties/${prop.id}`} className="block">
-              <Card className="overflow-hidden border border-surface-800/80 bg-surface-900/50 hover:border-privium-500/40 transition-all h-full">
+          {PROPERTIES_LIST.map((prop) => {
+            const left = remainingShares(prop, supplies[prop.id] ?? null);
+            const sold = isSoldOut(prop, supplies[prop.id] ?? null);
+            return (
+              <Card key={prop.id} className="overflow-hidden border border-surface-800/80 bg-surface-900/50 h-full">
                 <div className="h-28 flex flex-col justify-end p-4 relative" style={{ background: prop.image }}>
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="relative z-10">
@@ -180,9 +166,7 @@ export default function DashboardPage() {
                     <div>
                       <span className="text-surface-500 text-xs uppercase font-medium">Listed left</span>
                       <p className="font-semibold text-surface-200">
-                        {remainingShares(prop, supplies[prop.id] ?? null) === null
-                          ? '—'
-                          : remainingShares(prop, supplies[prop.id] ?? null)!.toLocaleString()}
+                        {left === null ? '—' : left.toLocaleString()}
                       </p>
                     </div>
                     <div>
@@ -194,124 +178,60 @@ export default function DashboardPage() {
                       <p className="font-bold text-privium-400 text-base">{tokenBalances[prop.symbol] || '0.00'}</p>
                     </div>
                   </div>
-                  <div className="border-t border-surface-800/80 pt-3 text-xs text-surface-500 flex justify-between">
-                    <a
-                      href={addressExplorerUrl(prop.address)}
-                      onClick={(e) => e.stopPropagation()}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-mono text-surface-400 hover:text-privium-400"
-                    >
-                      {shortAddress(prop.address)}
-                    </a>
-                    <span className="text-privium-400">Details →</span>
+                  <div className="flex gap-2">
+                    <Link to={`/properties/${prop.id}`} className="flex-1">
+                      <Button variant="outline" className="w-full border-surface-700">Details</Button>
+                    </Link>
+                    {sold ? (
+                      <Button className="flex-1" disabled>Sold out</Button>
+                    ) : (
+                      <Link to={`/properties/${prop.id}#buy`} className="flex-1">
+                        <Button className="w-full bg-emerald-500 hover:bg-emerald-600 text-white">Buy</Button>
+                      </Link>
+                    )}
                   </div>
+                  <a
+                    href={addressExplorerUrl(prop.address)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-mono text-surface-400 hover:text-privium-400"
+                  >
+                    Deed on Snowtrace <ExternalLink className="h-3 w-3" />
+                  </a>
                 </CardContent>
               </Card>
-            </Link>
-          ))}
+            );
+          })}
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="border border-surface-800 bg-surface-900/40 lg:col-span-1">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-white">
-                <Coins className="h-5 w-5 text-emerald-400" />
-                Buy with wallet
-              </CardTitle>
-              <CardDescription className="text-surface-400">
-                You sign mUSDC approve + escrow deposit. Deed mint is issued to this wallet. mUSDC in wallet: {tokenBalances.USDC || '0.00'}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {buy.step === 'idle' || buy.step === 'error' ? (
-                <form onSubmit={handleBuy} className="space-y-4">
-                  {buy.step === 'error' && (
-                    <p className="text-xs text-danger bg-danger/10 border border-danger/20 rounded-lg p-2">{buy.error}</p>
-                  )}
-                  <div>
-                    <label className="block text-xs font-semibold text-surface-400 uppercase mb-1">Property</label>
-                    <select
-                      value={selectedProperty}
-                      onChange={(e) => setSelectedProperty(e.target.value as keyof typeof PROPERTY_DATA)}
-                      className="w-full bg-surface-800 border border-surface-700 text-white rounded-lg p-2.5 text-sm focus:border-privium-500 outline-none"
-                    >
-                      {PROPERTIES_LIST.map((p) => (
-                        <option key={p.id} value={p.id}>{p.name} ({p.symbol})</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-surface-400 uppercase mb-1">USDC amount</label>
-                    <input
-                      type="number"
-                      min={currentProperty.minUsdc}
-                      step="0.01"
-                      value={usdcAmount}
-                      onChange={(e) => setUsdcAmount(e.target.value)}
-                      className="w-full bg-surface-800 border border-surface-700 text-white rounded-lg p-2.5 text-sm focus:border-privium-500 outline-none font-mono"
-                      required
-                    />
-                    <p className="text-[10px] text-surface-500 mt-1">
-                      Min {currentProperty.minUsdc} USDC · 1 USDC = 1 {currentProperty.symbol} share
-                      {remainingShares(currentProperty, minted) !== null
-                        ? ` · ${remainingShares(currentProperty, minted)!.toLocaleString()} left`
-                        : ''}
-                    </p>
-                  </div>
-                  <Button
-                    type="submit"
-                    disabled={!live || isSoldOut(currentProperty, minted)}
-                    className="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold"
-                  >
-                    {!buy.address
-                      ? 'Connect wallet to buy'
-                      : isSoldOut(currentProperty, minted)
-                        ? 'Sold out'
-                        : 'Sign buy on Fuji'}
+        <Card className="border border-surface-800 bg-surface-900/40">
+            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-white">
+                  <ShieldCheck className="h-5 w-5 text-privium-400" />
+                  Escrow (on-chain)
+                </CardTitle>
+                <CardDescription className="text-surface-400">
+                  Live <code className="text-surface-300">totalDeposited</code> / <code className="text-surface-300">totalReleased</code>. 3% of each release goes to the contract owner.
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <a href={addressExplorerUrl(escrowAddress)} target="_blank" rel="noreferrer">
+                  <Button variant="outline" size="sm" className="border-surface-700">
+                    Snowtrace <ExternalLink className="h-3.5 w-3.5" />
                   </Button>
-                  {!live && (
-                    <p className="text-[10px] text-center text-amber-500 flex items-center justify-center gap-1">
-                      <AlertTriangle className="h-3 w-3" /> Deploy contracts before buying
-                    </p>
-                  )}
-                </form>
-              ) : buy.step === 'working' ? (
-                <div className="py-6 flex flex-col items-center text-center space-y-3">
-                  <Loader2 className="h-8 w-8 text-privium-400 animate-spin" />
-                  <p className="text-sm text-white font-medium">{buy.phase}</p>
-                  <p className="text-xs text-surface-500">Do not close the wallet popup.</p>
-                </div>
-              ) : (
-                <div className="py-4 space-y-2 text-center">
-                  <div className="h-12 w-12 bg-success/20 rounded-full flex items-center justify-center text-success mx-auto">
-                    <Check className="h-6 w-6" />
-                  </div>
-                  <h4 className="font-semibold text-white">Settled on Fuji</h4>
-                  {Object.entries(buy.hashes).map(([k, hash]) => (
-                    hash ? (
-                      <a key={k} href={txExplorerUrl(hash)} target="_blank" rel="noreferrer" className="block font-mono text-[10px] text-privium-400 truncate">
-                        {k}: {hash}
-                      </a>
-                    ) : null
-                  ))}
-                  <Button size="sm" onClick={() => buy.reset()} className="mt-2 bg-surface-800 text-white">
-                    Buy again
+                </a>
+                <Link to={`/ai-assistant?q=${encodeURIComponent('What is locked vs released for Malindi Cove?')}`}>
+                  <Button variant="outline" size="sm" className="border-surface-700">
+                    <Bot className="h-3.5 w-3.5" />
+                    Ask assistant
                   </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="border border-surface-800 bg-surface-900/40 lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-white">
-                <ShieldCheck className="h-5 w-5 text-privium-400" />
-                Escrow (on-chain)
-              </CardTitle>
-              <CardDescription className="text-surface-400">
-                Live <code className="text-surface-300">totalDeposited</code> / <code className="text-surface-300">totalReleased</code>. 3% of each release goes to the contract owner.
-              </CardDescription>
+                </Link>
+                <Button variant="outline" size="sm" className="border-surface-700" onClick={() => void refreshChain()}>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Refresh
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="bg-surface-800/40 border border-surface-800 p-4 rounded-xl space-y-4">
@@ -369,7 +289,6 @@ export default function DashboardPage() {
               </p>
             </CardContent>
           </Card>
-        </div>
 
         <Card className="border border-surface-800 bg-surface-950">
           <CardHeader className="flex flex-row items-center justify-between border-b border-surface-800 px-6 py-4">
@@ -382,9 +301,15 @@ export default function DashboardPage() {
                 Real log file only — fake hashes are hidden
               </CardDescription>
             </div>
-            <Badge variant="outline" className="border-surface-800 text-surface-400 font-mono text-[10px]">
-              {FUJI.chainId}
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" className="border-surface-800" onClick={() => void fetchAgentLogs()}>
+                <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                Refresh logs
+              </Button>
+              <Badge variant="outline" className="border-surface-800 text-surface-400 font-mono text-[10px]">
+                {FUJI.chainId}
+              </Badge>
+            </div>
           </CardHeader>
           <CardContent className="p-0 font-mono text-xs text-surface-300">
             <div className="bg-[#0b0f19] p-5 h-64 overflow-y-auto space-y-3">

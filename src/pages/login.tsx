@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../providers/auth-provider';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { GuestRoute } from '../components/guards/guest-route';
+import { GuestRoute, postAuthPath } from '../components/guards/guest-route';
 import { Eye, EyeOff, ArrowRight, Building2 } from 'lucide-react';
 import { SiGithub } from 'react-icons/si';
 import { toast } from 'sonner';
@@ -19,6 +19,7 @@ export default function LoginPage() {
   const [isGithubLoading, setIsGithubLoading] = useState(false);
   const { signIn, signInWithGoogle, signInWithGithub } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
@@ -55,7 +56,7 @@ export default function LoginPage() {
     if (result.error) {
       toast.error(result.error || 'Failed to sign in');
     } else {
-      navigate('/dashboard', { replace: true });
+      navigate(postAuthPath(location.state?.from), { replace: true });
     }
   };
 
@@ -214,7 +215,7 @@ export default function LoginPage() {
               <div className="mt-6 text-center">
                 <p className="text-sm text-surface-500">
                   Don't have an account?{' '}
-                  <Link to="/signup" className="font-medium text-privium-400 hover:text-privium-300 transition-colors">
+                  <Link to="/signup" state={location.state} className="font-medium text-privium-400 hover:text-privium-300 transition-colors">
                     Create one
                   </Link>
                 </p>

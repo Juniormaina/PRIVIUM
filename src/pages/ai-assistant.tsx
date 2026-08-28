@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../providers/auth-provider';
 import {
   Bot,
@@ -81,13 +82,19 @@ function LoadingBubbles() {
 }
 
 export default function AIAssistantPage() {
+  const [searchParams] = useSearchParams();
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => searchParams.get('q')?.trim() ?? '');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { session } = useAuth();
+
+  useEffect(() => {
+    const q = searchParams.get('q')?.trim();
+    if (q) setInput(q);
+  }, [searchParams]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -142,7 +149,8 @@ export default function AIAssistantPage() {
         throw new Error('No response received');
       }
 
-      setMessages((prev) => [...prev, { role: 'assistant', content: parsed.message }]);
+      const reply = parsed.message;
+      setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Something went wrong. Please try again.';
@@ -183,7 +191,7 @@ export default function AIAssistantPage() {
   };
 
   return (
-    <AppShell title="Agentic Escrow">
+    <AppShell title="Escrow help">
     <div className="flex h-[calc(100vh-8rem)] flex-col">
       <div className="flex items-center gap-3 border-b border-surface-800 px-6 py-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-privium-500/10 text-privium-400">

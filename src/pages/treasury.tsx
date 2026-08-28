@@ -13,7 +13,7 @@ import { emptyBalances, readDeedBalances, readEscrow } from '../hooks/use-fuji';
 import { transferDeed } from '../lib/wallet-tx';
 import { listDeedPurchases, type DeedPurchase } from '../lib/holdings';
 import { addressExplorerUrl, shortAddress, txExplorerUrl, FUJI } from '../lib/fuji';
-import { ArrowUpRight, Loader2, Wallet } from 'lucide-react';
+import { ArrowUpRight, Copy, Loader2, RefreshCw, Wallet } from 'lucide-react';
 
 export default function TreasuryPage() {
   const { address, isFuji, connect, refreshBalance, avaxBalance } = useWallet();
@@ -89,7 +89,17 @@ export default function TreasuryPage() {
     }
   };
 
-    return (
+  const copyAddress = async () => {
+    if (!address) return;
+    try {
+      await navigator.clipboard.writeText(address);
+      toast.success('Address copied');
+    } catch {
+      toast.error('Could not copy address');
+    }
+  };
+
+  return (
     <AppShell>
       <div className="space-y-8 p-6 pb-12">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -97,7 +107,18 @@ export default function TreasuryPage() {
             <h1 className="text-3xl font-bold text-white">Portfolio</h1>
             <p className="text-sm text-surface-400">Deed balances from your Fuji wallet — not simulated treasury accounts.</p>
           </div>
-          <WalletButton />
+          <div className="flex flex-wrap items-center gap-2">
+            {address && (
+              <Button variant="outline" size="sm" className="border-surface-700" onClick={() => void refresh()}>
+                <RefreshCw className="h-3.5 w-3.5" />
+                Refresh
+              </Button>
+            )}
+            <Link to="/dashboard">
+              <Button variant="outline" size="sm" className="border-surface-700">Browse listings</Button>
+            </Link>
+            <WalletButton />
+          </div>
         </div>
 
         {!address ? (
@@ -105,7 +126,12 @@ export default function TreasuryPage() {
             <CardContent className="py-16 flex flex-col items-center text-center gap-3">
               <Wallet className="h-10 w-10 text-privium-400" />
               <p className="text-surface-300">Connect a wallet to read on-chain holdings.</p>
-              <Button onClick={() => void connect()}>Connect wallet</Button>
+              <div className="flex gap-2">
+                <Button onClick={() => void connect()}>Connect wallet</Button>
+                <Link to="/dashboard">
+                  <Button variant="outline">Browse listings</Button>
+                </Link>
+              </div>
         </CardContent>
       </Card>
         ) : (
@@ -126,9 +152,14 @@ export default function TreasuryPage() {
               <Card className="border-surface-800 bg-surface-900/40">
                 <CardContent className="p-4">
                   <p className="text-[10px] uppercase text-surface-500">Wallet</p>
-                  <a href={addressExplorerUrl(address)} target="_blank" rel="noreferrer" className="text-sm font-mono text-privium-400">
-                    {shortAddress(address)}
-                  </a>
+                  <div className="flex items-center gap-2 mt-1">
+                    <a href={addressExplorerUrl(address)} target="_blank" rel="noreferrer" className="text-sm font-mono text-privium-400">
+                      {shortAddress(address)}
+                    </a>
+                    <button type="button" onClick={() => void copyAddress()} className="text-surface-500 hover:text-white" aria-label="Copy address">
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
           </CardContent>
         </Card>
               <Card className="border-surface-800 bg-surface-900/40">
@@ -153,12 +184,11 @@ export default function TreasuryPage() {
                     .reduce((sum, row) => sum + parseFloat(row.shares) * p.pricePerFraction, 0);
                   const implied = shares * p.pricePerFraction;
                   return (
-                  <Link
+                  <div
                     key={p.id}
-                    to={`/properties/${p.id}`}
-                    className="flex items-center justify-between rounded-lg border border-surface-800 px-4 py-3 hover:border-privium-500/40"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-surface-800 px-4 py-3"
                   >
-            <div>
+                    <div>
                       <p className="text-sm font-medium text-white">{p.name}</p>
                       <p className="text-xs text-surface-500 font-mono">{p.symbol}</p>
                       {shares > 0 && (
@@ -166,14 +196,26 @@ export default function TreasuryPage() {
                           Cost ${basis.toFixed(0)} · implied ${implied.toFixed(0)} at ${p.pricePerFraction}/share
                         </p>
                       )}
-            </div>
-                    <p className="text-lg font-semibold text-privium-400">{balances[p.symbol] || '0.00'}</p>
-                  </Link>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <p className="text-lg font-semibold text-privium-400">{balances[p.symbol] || '0.00'}</p>
+                      <Link to={`/properties/${p.id}`}>
+                        <Button size="sm" variant="outline" className="border-surface-700">Details</Button>
+                      </Link>
+                      <Link to={`/properties/${p.id}#buy`}>
+                        <Button size="sm">Buy more</Button>
+                      </Link>
+                    </div>
+                  </div>
                   );
                 })}
                 {holdings.length === 0 && (
-                  <p className="text-xs text-surface-500">No shares yet. Buy from the Hub with a wallet signature.</p>
-            )}
+                  <p className="text-xs text-surface-500">
+                    No shares yet.{' '}
+                    <Link to="/dashboard" className="text-privium-400 hover:underline">Browse listings</Link>
+                    {' '}and buy from a listing page.
+                  </p>
+                )}
           </CardContent>
         </Card>
 
@@ -221,7 +263,10 @@ export default function TreasuryPage() {
               </CardHeader>
               <CardContent>
                 {purchases.length === 0 ? (
-                  <p className="text-sm text-surface-500">No recorded mints.</p>
+                  <p className="text-sm text-surface-500">
+                    No recorded mints.{' '}
+                    <Link to="/dashboard" className="text-privium-400 hover:underline">Buy from a listing</Link>
+                  </p>
                 ) : (
                   <ul className="space-y-2 text-sm">
                     {purchases.map((p) => (
