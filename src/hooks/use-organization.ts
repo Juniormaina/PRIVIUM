@@ -89,14 +89,15 @@ export const orgKeys = {
 
 // ──────────────── Hooks ────────────────
 
-export function useMyOrganizations() {
+export function useMyOrganizations(userId?: string) {
   return useQuery({
-    queryKey: orgKeys.list(),
+    queryKey: [...orgKeys.list(), userId],
     queryFn: async () => {
+      if (!userId) return [];
       const { data: memberships, error } = await supabase
         .from('organization_members')
         .select('organization_id')
-        .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
+        .eq('user_id', userId)
         .eq('is_active', true);
 
       if (error) throw error;
@@ -113,6 +114,7 @@ export function useMyOrganizations() {
       if (orgsError) throw orgsError;
       return orgs as Organization[];
     },
+    enabled: !!userId,
   });
 }
 

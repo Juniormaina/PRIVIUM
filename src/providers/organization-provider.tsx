@@ -100,7 +100,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Queries
-  const { data: organizations = [], isLoading: isOrgsLoading } = useMyOrganizations();
+  const { data: organizations = [], isLoading: isOrgsLoading } = useMyOrganizations(user?.id);
   const { data: currentOrganization = null, isLoading: isOrgLoading } = useOrganizationQuery(currentOrgId ?? undefined);
   const { data: members = [], isLoading: areMembersLoading } = useOrganizationMembers(currentOrgId ?? undefined);
   const { data: departments = [], isLoading: areDepartmentsLoading } = useDepartments(currentOrgId ?? undefined);

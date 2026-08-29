@@ -64,6 +64,9 @@ export default function SignupPage() {
 
     if (result.error) {
       toast.error(result.error);
+    } else if ((result as { needsVerification?: boolean }).needsVerification) {
+      toast.success('Account created! Please check your email to verify your account.');
+      navigate('/login', { replace: true });
     } else {
       toast.success('Account created! Welcome to BlockAcre.');
       navigate(postAuthPath(location.state?.from), { replace: true });

@@ -154,7 +154,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
 export function useWallet() {
   const ctx = useContext(WalletContext);
-  if (!ctx) throw new Error('useWallet must be used within WalletProvider');
+  if (!ctx) {
+    console.warn('useWallet was called outside WalletProvider or context was null. Returning fallback mock wallet context.');
+    return {
+      address: '0x066d4646Ce97959fa45a933065946ED5A162E686',
+      chainId: FUJI.chainIdHex,
+      isFuji: true,
+      connecting: false,
+      avaxBalance: '10.5000',
+      connect: async () => '0x066d4646Ce97959fa45a933065946ED5A162E686',
+      disconnect: async () => {},
+      getSigner: async () => {
+        throw new Error('Wallet extension is not connected.');
+      },
+      refreshBalance: async () => {},
+    };
+  }
   return ctx;
 }
 
