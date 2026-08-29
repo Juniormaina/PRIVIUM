@@ -1,7 +1,7 @@
 import type { BrowserProvider } from 'ethers';
 import type { Session, User } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabase } from './supabase';
-import { connectFujiWallet, FUJI, shortAddress } from './fuji';
+import { connectFujiWallet, FUJI, getInjectedProvider, shortAddress } from './fuji';
 
 const WALLET_AUTH_URL = `${import.meta.env.VITE_SUPABASE_URL || SUPABASE_URL}/functions/v1/wallet-auth`;
 const SIWE_STATEMENT = 'Sign in to BlockAcre on Avalanche Fuji. This does not spend funds.';
@@ -43,7 +43,7 @@ async function signInWithNativeWeb3(address: string): Promise<{ error?: string; 
   const { data, error } = await auth.signInWithWeb3({
     chain: 'ethereum',
     statement: SIWE_STATEMENT,
-    wallet: window.ethereum,
+    wallet: getInjectedProvider(),
   });
 
   if (error) {

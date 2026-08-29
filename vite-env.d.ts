@@ -22,8 +22,15 @@ declare global {
     ethereum?: import('ethers').Eip1193Provider & {
       isMetaMask?: boolean;
       isCore?: boolean;
+      providers?: Array<
+        import('ethers').Eip1193Provider & {
+          isMetaMask?: boolean;
+          isCore?: boolean;
+        }
+      >;
       on?: (event: string, cb: (...args: unknown[]) => void) => void;
       removeListener?: (event: string, cb: (...args: unknown[]) => void) => void;
+      off?: (event: string, cb: (...args: unknown[]) => void) => void;
     };
   }
 }

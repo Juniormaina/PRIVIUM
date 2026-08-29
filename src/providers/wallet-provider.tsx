@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -13,8 +14,11 @@ import {
   FUJI,
   connectFujiWallet,
   ensureFujiNetwork,
+  findInjectedProvider,
   getFujiRpcProvider,
   shortAddress,
+  subscribeInjected,
+  WALLET_CONNECTED_EVENT,
 } from '../lib/fuji';
 
 interface WalletContextValue {
@@ -79,7 +83,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const disconnect = useCallback(async () => {
     try {
-      await window.ethereum?.request?.({
+      await findInjectedProvider()?.request?.({
         method: 'wallet_revokePermissions',
         params: [{ eth_accounts: {} }],
       });
@@ -96,29 +100,42 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return provider.getSigner();
   }, []);
 
+  const applyAccountRef = useRef(applyAccount);
+  applyAccountRef.current = applyAccount;
+
   useEffect(() => {
-    const eth = window.ethereum;
+    window.dispatchEvent(new Event('eip6963:requestProvider'));
+    const eth = findInjectedProvider();
     if (!eth) return;
 
-    const onAccounts = (accounts: unknown) => {
+    const onAccounts = (...args: unknown[]) => {
+      const accounts = args[0];
       const list = Array.isArray(accounts) ? (accounts as string[]) : [];
-      void applyAccount(list[0] ?? null);
+      void applyAccountRef.current(list[0] ?? null);
     };
-    const onChain = (id: unknown) => {
-      setChainId(String(id).toLowerCase());
+    const onChain = (...args: unknown[]) => {
+      setChainId(String(args[0]).toLowerCase());
     };
 
-    eth.on?.('accountsChanged', onAccounts);
-    eth.on?.('chainChanged', onChain);
+    const unsubAccounts = subscribeInjected(eth, 'accountsChanged', onAccounts);
+    const unsubChain = subscribeInjected(eth, 'chainChanged', onChain);
 
+    const onConnected = (event: Event) => {
+      const detail = (event as CustomEvent<{ address: string; chainId: string }>).detail;
+      if (detail?.address) void applyAccountRef.current(detail.address, detail.chainId);
+    };
+    window.addEventListener(WALLET_CONNECTED_EVENT, onConnected);
+
+    let cancelled = false;
     void (async () => {
       try {
-        const accounts = (await eth.request?.({ method: 'eth_accounts' })) as string[] | undefined;
-        const id = (await eth.request?.({ method: 'eth_chainId' })) as string | undefined;
+        const accounts = (await eth.request({ method: 'eth_accounts' })) as string[] | undefined;
+        const id = (await eth.request({ method: 'eth_chainId' })) as string | undefined;
+        if (cancelled) return;
         if (id) setChainId(String(id).toLowerCase());
         if (accounts?.[0]) {
           if (id?.toLowerCase() === FUJI.chainIdHex) {
-            await applyAccount(accounts[0], id);
+            await applyAccountRef.current(accounts[0], id);
           } else {
             setAddress(accounts[0]);
           }
@@ -129,10 +146,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     })();
 
     return () => {
-      eth.removeListener?.('accountsChanged', onAccounts);
-      eth.removeListener?.('chainChanged', onChain);
+      cancelled = true;
+      unsubAccounts();
+      unsubChain();
+      window.removeEventListener(WALLET_CONNECTED_EVENT, onConnected);
     };
-  }, [applyAccount]);
+  }, []);
 
   const value = useMemo<WalletContextValue>(
     () => ({
@@ -155,20 +174,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 export function useWallet() {
   const ctx = useContext(WalletContext);
   if (!ctx) {
-    console.warn('useWallet was called outside WalletProvider or context was null. Returning fallback mock wallet context.');
-    return {
-      address: '0x066d4646Ce97959fa45a933065946ED5A162E686',
-      chainId: FUJI.chainIdHex,
-      isFuji: true,
-      connecting: false,
-      avaxBalance: '10.5000',
-      connect: async () => '0x066d4646Ce97959fa45a933065946ED5A162E686',
-      disconnect: async () => {},
-      getSigner: async () => {
-        throw new Error('Wallet extension is not connected.');
-      },
-      refreshBalance: async () => {},
-    };
+    throw new Error('useWallet must be used within a WalletProvider');
   }
   return ctx;
 }
