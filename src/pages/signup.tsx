@@ -27,7 +27,7 @@ export default function SignupPage() {
     try {
       await signInWithGoogle();
     } catch {
-      toast.error('Failed to sign up with Google');
+      toast.error('Google sign-up needs Supabase. Use email or wallet while offline.');
     } finally {
       setIsGoogleLoading(false);
     }
@@ -38,7 +38,7 @@ export default function SignupPage() {
     try {
       await signInWithGithub();
     } catch {
-      toast.error('Failed to sign up with GitHub');
+      toast.error('GitHub sign-up needs Supabase. Use email or wallet while offline.');
     } finally {
       setIsGithubLoading(false);
     }
@@ -68,7 +68,11 @@ export default function SignupPage() {
       toast.success('Account created! Please check your email to verify your account.');
       navigate('/login', { replace: true });
     } else {
-      toast.success('Account created! Welcome to BlockAcre.');
+      toast.success(
+        result.offline
+          ? 'Account created locally (Supabase offline) — welcome to BlockAcre.'
+          : 'Account created! Welcome to BlockAcre.',
+      );
       navigate(postAuthPath(location.state?.from), { replace: true });
     }
   };

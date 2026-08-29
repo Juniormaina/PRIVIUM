@@ -8,6 +8,14 @@ import {
 } from 'react';
 import { supabase } from '../lib/supabase';
 import { authenticateWithWallet } from '../lib/wallet-auth';
+import {
+  createMockEmailUser,
+  createMockSession,
+  isBackendUnavailable,
+  persistMockSession,
+  readMockSession,
+  clearMockSession,
+} from '../lib/auth-offline';
 import type { UserProfile } from '../types';
 import type { User, Session } from '@supabase/supabase-js';
 
@@ -17,7 +25,7 @@ interface AuthContextValue {
   profile: UserProfile | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  signIn: (email: string, password: string) => Promise<{ error?: string }>;
+  signIn: (email: string, password: string) => Promise<{ error?: string; offline?: boolean }>;
   signInWithWallet: (options?: { provider?: import('../lib/fuji').InjectedEthereum; address?: string }) => Promise<{ error?: string; offline?: boolean }>;
   signInWithGoogle: () => Promise<void>;
   signInWithGithub: () => Promise<void>;
@@ -26,7 +34,7 @@ interface AuthContextValue {
     email: string,
     password: string,
     fullName?: string,
-  ) => Promise<{ error?: string; needsVerification?: boolean }>;
+  ) => Promise<{ error?: string; needsVerification?: boolean; offline?: boolean }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error?: string }>;
@@ -71,18 +79,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, fetchProfile]);
 
   useEffect(() => {
-    const savedMock = localStorage.getItem('blockacre_mock_session');
+    const savedMock = readMockSession();
     if (savedMock) {
-      try {
-        const parsed = JSON.parse(savedMock) as Session;
-        setSession(parsed);
-        setUser(parsed.user);
-        fetchProfile(parsed.user.id).catch(() => {});
-        setIsLoading(false);
-        return;
-      } catch (err) {
-        localStorage.removeItem('blockacre_mock_session');
-      }
+      setSession(savedMock);
+      setUser(savedMock.user);
+      fetchProfile(savedMock.user.id).catch(() => {});
+      setIsLoading(false);
+      return;
     }
 
     supabase.auth.getSession()
@@ -103,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, currentSession) => {
-      const isMockActive = !!localStorage.getItem('blockacre_mock_session');
+      const isMockActive = !!readMockSession();
       if (isMockActive && !currentSession) {
         return;
       }
@@ -122,50 +125,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [fetchProfile]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    try {
-      const { error, data } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        if (error.status !== 500 && !error.message.includes('Failed to fetch') && !error.message.includes('fetch')) {
-          return { error: error.message };
-        }
-      } else if (data.user) {
-        return {};
-      }
-    } catch (err) {
-      console.warn('Network error, falling back to mock sign in', err);
-    }
-
-    // Offline / Paused simulation fallback
-    const mockUser: User = {
-      id: 'mock-' + crypto.randomUUID(),
-      email,
-      aud: 'authenticated',
-      role: 'authenticated',
-      email_confirmed_at: new Date().toISOString(),
-      created_at: new Date().toISOString(),
-      app_metadata: {},
-      user_metadata: { full_name: email.split('@')[0] },
-    };
-    const mockSession: Session = {
-      access_token: 'mock-access-token',
-      token_type: 'bearer',
-      expires_in: 3600,
-      refresh_token: 'mock-refresh-token',
-      user: mockUser,
-    };
-
-    localStorage.setItem('blockacre_mock_session', JSON.stringify(mockSession));
+  const applyMockSession = useCallback((mockUser: User, mockSession: Session) => {
+    persistMockSession(mockSession);
     setSession(mockSession);
     setUser(mockUser);
     setProfile({
       id: mockUser.id,
       email: mockUser.email!,
-      full_name: mockUser.user_metadata.full_name,
+      full_name: (mockUser.user_metadata?.full_name as string | undefined) || mockUser.email!.split('@')[0],
       avatar_url: null,
     });
-    return {};
   }, []);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    try {
+      const { error, data } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        if (!isBackendUnavailable(error)) {
+          return { error: error.message };
+        }
+      } else if (data.session && data.user) {
+        setSession(data.session);
+        setUser(data.user);
+        await fetchProfile(data.user.id);
+        return {};
+      } else if (data.user) {
+        return {};
+      }
+    } catch (err) {
+      if (!isBackendUnavailable(err)) {
+        return { error: err instanceof Error ? err.message : 'Sign in failed.' };
+      }
+      console.warn('Supabase unreachable — using local email session.', err);
+    }
+
+    const mockUser = createMockEmailUser(email);
+    const mockSession = createMockSession(mockUser);
+    applyMockSession(mockUser, mockSession);
+    return { offline: true };
+  }, [applyMockSession, fetchProfile]);
 
   const signInWithWallet = useCallback(async (options?: { provider?: import('../lib/fuji').InjectedEthereum; address?: string }) => {
     try {
@@ -229,51 +227,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             data: { full_name: fullName },
           },
         });
+
         if (error) {
-          if (error.status !== 500 && !error.message.includes('Failed to fetch') && !error.message.includes('fetch')) {
+          if (!isBackendUnavailable(error)) {
             return { error: error.message };
           }
-        } else {
-          if (data.user && !data.session) {
+        } else if (data.user) {
+          if (!data.session) {
             return { needsVerification: true };
           }
+          setSession(data.session);
+          setUser(data.user);
+          setProfile({
+            id: data.user.id,
+            email: data.user.email!,
+            full_name: fullName || data.user.user_metadata?.full_name || data.user.email!.split('@')[0],
+            avatar_url: null,
+          });
           return {};
         }
       } catch (err) {
-        console.warn('Network error, falling back to mock sign up', err);
+        if (!isBackendUnavailable(err)) {
+          return { error: err instanceof Error ? err.message : 'Sign up failed.' };
+        }
+        console.warn('Supabase unreachable — using local email signup.', err);
       }
 
-      // Offline / Paused simulation fallback
-      const mockUser: User = {
-        id: 'mock-' + crypto.randomUUID(),
-        email,
-        aud: 'authenticated',
-        role: 'authenticated',
-        email_confirmed_at: new Date().toISOString(),
-        created_at: new Date().toISOString(),
-        app_metadata: {},
-        user_metadata: { full_name: fullName || email.split('@')[0] },
-      };
-      const mockSession: Session = {
-        access_token: 'mock-access-token',
-        token_type: 'bearer',
-        expires_in: 3600,
-        refresh_token: 'mock-refresh-token',
-        user: mockUser,
-      };
-
-      localStorage.setItem('blockacre_mock_session', JSON.stringify(mockSession));
-      setSession(mockSession);
-      setUser(mockUser);
-      setProfile({
-        id: mockUser.id,
-        email: mockUser.email!,
-        full_name: mockUser.user_metadata.full_name,
-        avatar_url: null,
-      });
-      return {};
+      const mockUser = createMockEmailUser(email, fullName);
+      const mockSession = createMockSession(mockUser);
+      applyMockSession(mockUser, mockSession);
+      return { offline: true };
     },
-    []
+    [applyMockSession],
   );
 
   const resetPassword = useCallback(async (email: string) => {
@@ -291,7 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    localStorage.removeItem('blockacre_mock_session');
+    clearMockSession();
     try {
       await supabase.auth.signOut();
     } catch (err) {

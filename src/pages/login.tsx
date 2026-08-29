@@ -56,6 +56,9 @@ export default function LoginPage() {
     if (result.error) {
       toast.error(result.error || 'Failed to sign in');
     } else {
+      if (result.offline) {
+        toast.success('Signed in locally (Supabase offline)');
+      }
       navigate(postAuthPath(location.state?.from), { replace: true });
     }
   };

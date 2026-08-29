@@ -1,6 +1,7 @@
 import type { BrowserProvider } from 'ethers';
 import type { Session, User } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabase } from './supabase';
+import { persistMockSession, isBackendUnavailable as isBackendUnavailableError } from './auth-offline';
 import { connectFujiWallet, FUJI, ensureFujiNetwork, getInjectedProvider, shortAddress } from './fuji';
 
 const WALLET_AUTH_URL = `${import.meta.env.VITE_SUPABASE_URL || SUPABASE_URL}/functions/v1/wallet-auth`;
@@ -22,9 +23,7 @@ type Web3AuthClient = {
 };
 
 function isBackendUnavailable(message: string) {
-  return /failed to fetch|networkerror|name not resolved|nxdomain|load failed|network request failed|err_name_not_resolved|could not resolve|fetch/i.test(
-    message,
-  );
+  return isBackendUnavailableError({ message });
 }
 
 function isWeb3Unavailable(message: string) {
@@ -180,7 +179,7 @@ async function signInWithLocalWalletFallback(
     user: mockUser,
   };
 
-  localStorage.setItem('blockacre_mock_session', JSON.stringify(mockSession));
+  persistMockSession(mockSession);
   return { session: mockSession, user: mockUser, offline: true };
 }
 
