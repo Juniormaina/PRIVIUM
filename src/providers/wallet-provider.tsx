@@ -10,15 +10,23 @@ import {
 } from 'react';
 import { formatUnits, type JsonRpcSigner } from 'ethers';
 import { toast } from 'sonner';
+import { WalletPickerDialog } from '../components/wallet-picker';
 import {
   FUJI,
   connectFujiWallet,
   ensureFujiNetwork,
   findInjectedProvider,
   getFujiRpcProvider,
+  getSelectedWalletId,
+  getWalletLabel,
+  listDetectedWallets,
+  normalizeChainId,
+  selectWallet,
   shortAddress,
   subscribeInjected,
   WALLET_CONNECTED_EVENT,
+  type DetectedWallet,
+  type InjectedEthereum,
 } from '../lib/fuji';
 
 interface WalletContextValue {
@@ -27,7 +35,9 @@ interface WalletContextValue {
   isFuji: boolean;
   connecting: boolean;
   avaxBalance: string;
+  walletLabel: string;
   connect: () => Promise<string>;
+  switchToFuji: () => Promise<void>;
   disconnect: () => Promise<void>;
   getSigner: () => Promise<JsonRpcSigner>;
   refreshBalance: (wallet?: string) => Promise<void>;
@@ -40,8 +50,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [chainId, setChainId] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [avaxBalance, setAvaxBalance] = useState('0.00');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerWallets, setPickerWallets] = useState<DetectedWallet[]>([]);
+  const pendingPickRef = useRef<{
+    resolve: (provider: InjectedEthereum) => void;
+    reject: (err: unknown) => void;
+  } | null>(null);
 
-  const isFuji = chainId?.toLowerCase() === FUJI.chainIdHex;
+  const isFuji = normalizeChainId(chainId) === FUJI.chainIdHex;
+  const walletLabel = getWalletLabel(findInjectedProvider());
 
   const refreshBalance = useCallback(async (wallet?: string) => {
     const addr = wallet ?? address;
@@ -59,27 +76,81 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const applyAccount = useCallback(async (next: string | null, nextChain?: string) => {
     setAddress(next);
-    if (nextChain) setChainId(nextChain.toLowerCase());
+    if (nextChain) setChainId(normalizeChainId(nextChain));
     if (next) await refreshBalance(next);
     else setAvaxBalance('0.00');
   }, [refreshBalance]);
 
+  const pickWalletProvider = useCallback(async (): Promise<InjectedEthereum> => {
+    const wallets = listDetectedWallets();
+    if (wallets.length === 0) {
+      throw new Error('No wallet found. Install Avalanche Core or MetaMask.');
+    }
+    if (wallets.length === 1) {
+      return selectWallet(wallets[0].id)!.provider;
+    }
+
+    const savedId = getSelectedWalletId();
+    if (savedId) {
+      const saved = selectWallet(savedId);
+      if (saved) return saved.provider;
+    }
+
+    return await new Promise<InjectedEthereum>((resolve, reject) => {
+      pendingPickRef.current = { resolve, reject };
+      setPickerWallets(wallets);
+      setPickerOpen(true);
+    });
+  }, []);
+
   const connect = useCallback(async () => {
     setConnecting(true);
     try {
-      const { provider, address: next } = await connectFujiWallet();
-      const id = String(await provider.send('eth_chainId', [])).toLowerCase();
-      await applyAccount(next, id);
-      toast.success(`Connected ${shortAddress(next)} on Fuji`);
+      const provider = await pickWalletProvider();
+      const { address: next, chainId: nextChain } = await connectFujiWallet({ provider });
+      await applyAccount(next, nextChain);
+      toast.success(`${getWalletLabel(provider)} connected on Fuji · ${shortAddress(next)}`);
       return next;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Wallet connection failed.';
-      toast.error(message);
+      if (message !== 'Wallet connection cancelled.') {
+        toast.error(message);
+      }
       throw err;
     } finally {
       setConnecting(false);
     }
-  }, [applyAccount]);
+  }, [applyAccount, pickWalletProvider]);
+
+  const handlePickerSelect = useCallback((walletId: string) => {
+    const wallet = selectWallet(walletId);
+    setPickerOpen(false);
+    if (wallet) pendingPickRef.current?.resolve(wallet.provider);
+    else pendingPickRef.current?.reject(new Error('Wallet selection failed.'));
+    pendingPickRef.current = null;
+  }, []);
+
+  const handlePickerClose = useCallback(() => {
+    setPickerOpen(false);
+    pendingPickRef.current?.reject(new Error('Wallet connection cancelled.'));
+    pendingPickRef.current = null;
+  }, []);
+
+  const switchToFuji = useCallback(async () => {
+    setConnecting(true);
+    try {
+      const provider = findInjectedProvider() ?? (await pickWalletProvider());
+      await ensureFujiNetwork(provider);
+      const nextChain = normalizeChainId(String(await provider.request?.({ method: 'eth_chainId' })));
+      setChainId(nextChain);
+      toast.success(`Switched to ${FUJI.name}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not switch to Fuji.');
+      throw err;
+    } finally {
+      setConnecting(false);
+    }
+  }, [pickWalletProvider]);
 
   const disconnect = useCallback(async () => {
     try {
@@ -105,51 +176,57 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     window.dispatchEvent(new Event('eip6963:requestProvider'));
-    const eth = findInjectedProvider();
-    if (!eth) return;
+    let cleanup: (() => void) | undefined;
 
-    const onAccounts = (...args: unknown[]) => {
-      const accounts = args[0];
-      const list = Array.isArray(accounts) ? (accounts as string[]) : [];
-      void applyAccountRef.current(list[0] ?? null);
-    };
-    const onChain = (...args: unknown[]) => {
-      setChainId(String(args[0]).toLowerCase());
-    };
+    const timer = window.setTimeout(() => {
+      const eth = findInjectedProvider();
+      if (!eth) return;
 
-    const unsubAccounts = subscribeInjected(eth, 'accountsChanged', onAccounts);
-    const unsubChain = subscribeInjected(eth, 'chainChanged', onChain);
+      const onAccounts = (...args: unknown[]) => {
+        const accounts = args[0];
+        const list = Array.isArray(accounts) ? (accounts as string[]) : [];
+        void applyAccountRef.current(list[0] ?? null);
+      };
+      const onChain = (...args: unknown[]) => {
+        setChainId(normalizeChainId(String(args[0])));
+      };
 
-    const onConnected = (event: Event) => {
-      const detail = (event as CustomEvent<{ address: string; chainId: string }>).detail;
-      if (detail?.address) void applyAccountRef.current(detail.address, detail.chainId);
-    };
-    window.addEventListener(WALLET_CONNECTED_EVENT, onConnected);
+      const unsubAccounts = subscribeInjected(eth, 'accountsChanged', onAccounts);
+      const unsubChain = subscribeInjected(eth, 'chainChanged', onChain);
 
-    let cancelled = false;
-    void (async () => {
-      try {
-        const accounts = (await eth.request({ method: 'eth_accounts' })) as string[] | undefined;
-        const id = (await eth.request({ method: 'eth_chainId' })) as string | undefined;
-        if (cancelled) return;
-        if (id) setChainId(String(id).toLowerCase());
-        if (accounts?.[0]) {
-          if (id?.toLowerCase() === FUJI.chainIdHex) {
-            await applyAccountRef.current(accounts[0], id);
-          } else {
-            setAddress(accounts[0]);
+      const onConnected = (event: Event) => {
+        const detail = (event as CustomEvent<{ address: string; chainId: string }>).detail;
+        if (detail?.address) void applyAccountRef.current(detail.address, detail.chainId);
+      };
+      window.addEventListener(WALLET_CONNECTED_EVENT, onConnected);
+
+      void (async () => {
+        try {
+          const accounts = (await eth.request?.({ method: 'eth_accounts' })) as string[] | undefined;
+          const id = normalizeChainId(String(await eth.request?.({ method: 'eth_chainId' })));
+          if (id) setChainId(id);
+          if (accounts?.[0]) {
+            if (id === FUJI.chainIdHex) {
+              await applyAccountRef.current(accounts[0], id);
+            } else {
+              setAddress(accounts[0]);
+            }
           }
+        } catch {
+          /* not authorized yet */
         }
-      } catch {
-        /* not authorized yet */
-      }
-    })();
+      })();
+
+      cleanup = () => {
+        unsubAccounts();
+        unsubChain();
+        window.removeEventListener(WALLET_CONNECTED_EVENT, onConnected);
+      };
+    }, 150);
 
     return () => {
-      cancelled = true;
-      unsubAccounts();
-      unsubChain();
-      window.removeEventListener(WALLET_CONNECTED_EVENT, onConnected);
+      window.clearTimeout(timer);
+      cleanup?.();
     };
   }, []);
 
@@ -160,15 +237,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       isFuji,
       connecting,
       avaxBalance,
+      walletLabel,
       connect,
+      switchToFuji,
       disconnect,
       getSigner,
       refreshBalance,
     }),
-    [address, chainId, isFuji, connecting, avaxBalance, connect, disconnect, getSigner, refreshBalance],
+    [address, chainId, isFuji, connecting, avaxBalance, walletLabel, connect, switchToFuji, disconnect, getSigner, refreshBalance],
   );
 
-  return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
+  return (
+    <WalletContext.Provider value={value}>
+      {children}
+      <WalletPickerDialog
+        open={pickerOpen}
+        wallets={pickerWallets}
+        onSelect={handlePickerSelect}
+        onClose={handlePickerClose}
+      />
+    </WalletContext.Provider>
+  );
 }
 
 export function useWallet() {

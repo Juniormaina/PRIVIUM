@@ -19,18 +19,29 @@ export {};
 
 declare global {
   interface Window {
+    avalanche?: import('ethers').Eip1193Provider & {
+      isAvalanche?: boolean;
+      isCore?: boolean;
+      request?: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
+      on?: (event: string, cb: (...args: unknown[]) => void) => void;
+      removeListener?: (event: string, cb: (...args: unknown[]) => void) => void;
+      off?: (event: string, cb: (...args: unknown[]) => void) => void;
+    };
     ethereum?: import('ethers').Eip1193Provider & {
       isMetaMask?: boolean;
       isCore?: boolean;
+      isAvalanche?: boolean;
       providers?: Array<
         import('ethers').Eip1193Provider & {
           isMetaMask?: boolean;
           isCore?: boolean;
+          isAvalanche?: boolean;
         }
       >;
       on?: (event: string, cb: (...args: unknown[]) => void) => void;
       removeListener?: (event: string, cb: (...args: unknown[]) => void) => void;
       off?: (event: string, cb: (...args: unknown[]) => void) => void;
+      request?: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
     };
   }
 }

@@ -3,15 +3,27 @@ import { BrowserProvider, JsonRpcProvider, type Eip1193Provider } from 'ethers';
 export type InjectedEthereum = Eip1193Provider & {
   isMetaMask?: boolean;
   isCore?: boolean;
+  isAvalanche?: boolean;
   providers?: InjectedEthereum[];
   on?: (event: string, cb: (...args: unknown[]) => void) => void;
   removeListener?: (event: string, cb: (...args: unknown[]) => void) => void;
   off?: (event: string, cb: (...args: unknown[]) => void) => void;
+  request?: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
 };
 
 type Eip6963ProviderInfo = { uuid: string; name: string; icon: string; rdns: string };
 type Eip6963Detail = { info: Eip6963ProviderInfo; provider: InjectedEthereum };
 
+export type DetectedWallet = {
+  id: string;
+  name: string;
+  icon?: string;
+  rdns?: string;
+  kind: 'core' | 'metamask' | 'injected';
+  provider: InjectedEthereum;
+};
+
+const SELECTED_WALLET_KEY = 'blockacre-wallet-id';
 const announcedWallets = new Map<string, Eip6963Detail>();
 let selectedProvider: InjectedEthereum | undefined;
 
@@ -19,34 +31,56 @@ function isBrowser() {
   return typeof window !== 'undefined';
 }
 
-function preferInjected(candidates: InjectedEthereum[]): InjectedEthereum | undefined {
-  return (
-    candidates.find((p) => p.isCore) ??
-    candidates.find((p) => p.isMetaMask) ??
-    candidates[0]
-  );
-}
-
-function preferAnnounced(list: Eip6963Detail[]): InjectedEthereum | undefined {
-  const core = list.find(
-    (w) => /avalanche|core\.app|io\.core/i.test(w.info.rdns) || /core/i.test(w.info.name),
-  );
-  if (core) return core.provider;
-  const metamask = list.find((w) => w.info.rdns === 'io.metamask' || w.provider.isMetaMask);
-  if (metamask) return metamask.provider;
-  return list[0]?.provider;
-}
-
-function collectInjected(): InjectedEthereum | undefined {
-  const announced = preferAnnounced([...announcedWallets.values()]);
-  if (announced) return announced;
-
-  const eth = window.ethereum as InjectedEthereum | undefined;
-  if (!eth) return undefined;
-  if (Array.isArray(eth.providers) && eth.providers.length > 0) {
-    return preferInjected(eth.providers);
+function ethRequest<T>(ethereum: Eip1193Provider, method: string, params: unknown[] = []): Promise<T> {
+  const injected = ethereum as InjectedEthereum;
+  if (injected.request) {
+    return injected.request({ method, params }) as Promise<T>;
   }
-  return eth;
+  return (ethereum as { request: (args: { method: string; params?: unknown[] }) => Promise<T> }).request({
+    method,
+    params,
+  });
+}
+
+export function normalizeChainId(chainId: string | number | null | undefined): string {
+  if (chainId == null) return '';
+  const raw = String(chainId).trim().toLowerCase();
+  if (raw.startsWith('0x')) return raw;
+  const n = parseInt(raw, 10);
+  if (!Number.isNaN(n)) return `0x${n.toString(16)}`;
+  return raw;
+}
+
+export function isFujiChain(chainId: string | number | null | undefined): boolean {
+  const hex = normalizeChainId(chainId);
+  return hex === FUJI.chainIdHex || hex === String(FUJI.chainId);
+}
+
+function isCoreProvider(provider: InjectedEthereum, info?: Eip6963ProviderInfo): boolean {
+  if (info?.rdns === 'app.core') return true;
+  if (/avalanche|^core$/i.test(info?.name ?? '')) return true;
+  if (provider.isCore || provider.isAvalanche) return true;
+  if (isBrowser() && window.avalanche && provider === window.avalanche) return true;
+  return false;
+}
+
+function isMetaMaskProvider(provider: InjectedEthereum, info?: Eip6963ProviderInfo): boolean {
+  if (info?.rdns === 'io.metamask') return true;
+  return Boolean(provider.isMetaMask && !isCoreProvider(provider, info));
+}
+
+function walletKind(provider: InjectedEthereum, info?: Eip6963ProviderInfo): DetectedWallet['kind'] {
+  if (isCoreProvider(provider, info)) return 'core';
+  if (isMetaMaskProvider(provider, info)) return 'metamask';
+  return 'injected';
+}
+
+function walletLabel(provider: InjectedEthereum, info?: Eip6963ProviderInfo): string {
+  if (info?.name) return info.name;
+  const kind = walletKind(provider, info);
+  if (kind === 'core') return 'Core';
+  if (kind === 'metamask') return 'MetaMask';
+  return 'Browser wallet';
 }
 
 if (isBrowser()) {
@@ -59,19 +93,131 @@ if (isBrowser()) {
   window.dispatchEvent(new Event('eip6963:requestProvider'));
 }
 
-/** Resolved Core / MetaMask provider. Prefers EIP-6963 over the shared window.ethereum proxy. */
+/** All Core / MetaMask providers discovered via EIP-6963 and injection. */
+export function listDetectedWallets(): DetectedWallet[] {
+  if (!isBrowser()) return [];
+
+  const seen = new Set<InjectedEthereum>();
+  const wallets: DetectedWallet[] = [];
+
+  for (const { info, provider } of announcedWallets.values()) {
+    if (seen.has(provider)) continue;
+    seen.add(provider);
+    wallets.push({
+      id: info.uuid,
+      name: walletLabel(provider, info),
+      icon: info.icon,
+      rdns: info.rdns,
+      kind: walletKind(provider, info),
+      provider,
+    });
+  }
+
+  const injected: InjectedEthereum[] = [];
+  if (window.avalanche) injected.push(window.avalanche as InjectedEthereum);
+  const eth = window.ethereum as InjectedEthereum | undefined;
+  if (eth) {
+    if (Array.isArray(eth.providers) && eth.providers.length > 0) {
+      injected.push(...eth.providers);
+    } else {
+      injected.push(eth);
+    }
+  }
+
+  for (const provider of injected) {
+    if (seen.has(provider)) continue;
+    seen.add(provider);
+    wallets.push({
+      id: `injected-${wallets.length}-${provider.isMetaMask ? 'mm' : provider.isCore ? 'core' : 'other'}`,
+      name: walletLabel(provider),
+      kind: walletKind(provider),
+      provider,
+    });
+  }
+
+  return wallets.sort((a, b) => {
+    const rank = (kind: DetectedWallet['kind']) => (kind === 'core' ? 0 : kind === 'metamask' ? 1 : 2);
+    return rank(a.kind) - rank(b.kind) || a.name.localeCompare(b.name);
+  });
+}
+
+export function getSelectedWalletId(): string | null {
+  if (!isBrowser()) return null;
+  return sessionStorage.getItem(SELECTED_WALLET_KEY);
+}
+
+export function selectWallet(id: string): DetectedWallet | undefined {
+  const wallet = listDetectedWallets().find((w) => w.id === id);
+  if (!wallet) return undefined;
+  selectedProvider = wallet.provider;
+  sessionStorage.setItem(SELECTED_WALLET_KEY, id);
+  return wallet;
+}
+
+export function getWalletMeta(provider?: InjectedEthereum): DetectedWallet | undefined {
+  const target = provider ?? findInjectedProvider();
+  if (!target) return undefined;
+  return listDetectedWallets().find((w) => w.provider === target);
+}
+
+export function getWalletLabel(provider?: InjectedEthereum): string {
+  return getWalletMeta(provider)?.name ?? 'Wallet';
+}
+
+export class WalletPickerRequiredError extends Error {
+  wallets: DetectedWallet[];
+
+  constructor(wallets: DetectedWallet[]) {
+    super('Choose Core or MetaMask to continue.');
+    this.name = 'WalletPickerRequiredError';
+    this.wallets = wallets;
+  }
+}
+
+function resolveProvider(preferredId?: string | null): InjectedEthereum | undefined {
+  const wallets = listDetectedWallets();
+  if (wallets.length === 0) return undefined;
+
+  const id = preferredId ?? getSelectedWalletId();
+  if (id) {
+    const picked = wallets.find((w) => w.id === id);
+    if (picked) {
+      selectedProvider = picked.provider;
+      return picked.provider;
+    }
+  }
+
+  if (wallets.length === 1) {
+    selectedProvider = wallets[0].provider;
+    sessionStorage.setItem(SELECTED_WALLET_KEY, wallets[0].id);
+    return wallets[0].provider;
+  }
+
+  return selectedProvider;
+}
+
+/** Resolved Core / MetaMask provider. Prefers EIP-6963 and saved selection. */
 export function findInjectedProvider(): InjectedEthereum | undefined {
-  return selectedProvider ?? collectInjected();
+  return selectedProvider ?? resolveProvider();
+}
+
+export function requireWalletSelection(): InjectedEthereum {
+  const wallets = listDetectedWallets();
+  if (wallets.length === 0) {
+    throw new Error('No wallet found. Install Avalanche Core or MetaMask.');
+  }
+  const provider = resolveProvider();
+  if (provider) return provider;
+  throw new WalletPickerRequiredError(wallets);
 }
 
 export function getInjectedProvider(): InjectedEthereum {
-  if (!selectedProvider) {
-    selectedProvider = collectInjected();
-  }
-  if (!selectedProvider) {
+  try {
+    return requireWalletSelection();
+  } catch (err) {
+    if (err instanceof WalletPickerRequiredError) throw err;
     throw new Error('No wallet found. Install Avalanche Core or MetaMask and add Fuji.');
   }
-  return selectedProvider;
 }
 
 export function subscribeInjected(
@@ -135,41 +281,94 @@ export async function contractHasCode(address?: string | null): Promise<boolean>
   }
 }
 
-/** Switch or add Fuji. Throws if the user rejects or the wallet cannot add the chain. */
-export async function ensureFujiNetwork(ethereum: Eip1193Provider = getInjectedProvider()): Promise<BrowserProvider> {
-  const provider = new BrowserProvider(ethereum);
-  const chainId = String(await provider.send('eth_chainId', [])).toLowerCase();
-  if (chainId === FUJI.chainIdHex) return provider;
+/** Core keeps a testnet/mainnet mode toggle — switching to Fuji C-Chain aligns it. */
+async function ensureCoreTestnetMode(ethereum: InjectedEthereum): Promise<void> {
+  const core = (window.avalanche as InjectedEthereum | undefined) ?? (isCoreProvider(ethereum) ? ethereum : undefined);
+  if (!core?.request) return;
 
   try {
-    await provider.send('wallet_switchEthereumChain', [{ chainId: FUJI.chainIdHex }]);
-  } catch (err) {
-    const code = (err as { code?: number }).code;
-    if (code === 4902 || code === -32603) {
-      await provider.send('wallet_addEthereumChain', [FUJI_WALLET_PARAMS]);
-    } else {
-      throw new Error(`Switch your wallet to ${FUJI.name} (chain ID ${FUJI.chainId}).`);
+    const chain = (await ethRequest<{ chainId?: string | number; isTestnet?: boolean }>(
+      core,
+      'wallet_getEthereumChain',
+      [],
+    )) as { chainId?: string | number; isTestnet?: boolean } | undefined;
+
+    if (chain?.isTestnet && isFujiChain(chain.chainId)) return;
+  } catch {
+    /* wallet_getEthereumChain is Core-only */
+  }
+
+  try {
+    await ethRequest(core, 'wallet_switchEthereumChain', [{ chainId: FUJI.chainIdHex }]);
+  } catch {
+    /* generic switch path handles add/switch below */
+  }
+}
+
+async function requestFujiSwitch(ethereum: InjectedEthereum): Promise<void> {
+  try {
+    await ethRequest(ethereum, 'wallet_switchEthereumChain', [{ chainId: FUJI.chainIdHex }]);
+    return;
+  } catch (switchErr) {
+    const code = (switchErr as { code?: number }).code;
+    if (code === 4001) {
+      throw new Error('Network switch was rejected in your wallet.');
     }
   }
 
-  const after = String(await provider.send('eth_chainId', [])).toLowerCase();
-  if (after !== FUJI.chainIdHex) {
-    throw new Error(`Wallet is not on Fuji. Expected ${FUJI.chainIdHex}, got ${after}.`);
+  try {
+    await ethRequest(ethereum, 'wallet_addEthereumChain', [FUJI_WALLET_PARAMS]);
+  } catch (addErr) {
+    const code = (addErr as { code?: number }).code;
+    if (code === 4001) {
+      throw new Error('Adding Avalanche Fuji was rejected in your wallet.');
+    }
+    throw new Error(
+      `Switch to ${FUJI.name} (chain ${FUJI.chainId}). In Core, enable Testnet mode, then pick Fuji C-Chain.`,
+    );
   }
-  return new BrowserProvider(ethereum);
+
+  const afterAdd = normalizeChainId(String(await ethRequest(ethereum, 'eth_chainId')));
+  if (afterAdd !== FUJI.chainIdHex) {
+    await ethRequest(ethereum, 'wallet_switchEthereumChain', [{ chainId: FUJI.chainIdHex }]);
+  }
+}
+
+/** Switch or add Fuji. Throws if the user rejects or the wallet cannot add the chain. */
+export async function ensureFujiNetwork(ethereum: Eip1193Provider = getInjectedProvider()): Promise<BrowserProvider> {
+  const injected = ethereum as InjectedEthereum;
+  const chainId = normalizeChainId(String(await ethRequest(injected, 'eth_chainId')));
+  if (chainId === FUJI.chainIdHex) return new BrowserProvider(injected);
+
+  await ensureCoreTestnetMode(injected);
+  await requestFujiSwitch(injected);
+
+  const after = normalizeChainId(String(await ethRequest(injected, 'eth_chainId')));
+  if (after !== FUJI.chainIdHex) {
+    throw new Error(
+      `Wallet is still not on Fuji (${after || 'unknown'}). In Core: turn on Testnet mode and select Avalanche Fuji C-Chain.`,
+    );
+  }
+  return new BrowserProvider(injected);
 }
 
 export const WALLET_CONNECTED_EVENT = 'blockacre:wallet-connected';
 
-export async function connectFujiWallet(): Promise<{ provider: BrowserProvider; address: string }> {
-  const provider = await ensureFujiNetwork();
-  const accounts: string[] = await provider.send('eth_requestAccounts', []);
-  if (!accounts?.[0]) throw new Error('Wallet connection was rejected.');
-  const chainId = String(await provider.send('eth_chainId', [])).toLowerCase();
+export async function connectFujiWallet(options?: {
+  provider?: InjectedEthereum;
+}): Promise<{ provider: BrowserProvider; address: string; chainId: string }> {
+  const injected = options?.provider ?? getInjectedProvider();
+
+  const accounts = (await ethRequest<string[]>(injected, 'eth_requestAccounts')) ?? [];
+  if (!accounts[0]) throw new Error('Wallet connection was rejected.');
+
+  const provider = await ensureFujiNetwork(injected);
+  const chainId = normalizeChainId(String(await ethRequest(injected, 'eth_chainId')));
+
   window.dispatchEvent(
     new CustomEvent(WALLET_CONNECTED_EVENT, { detail: { address: accounts[0], chainId } }),
   );
-  return { provider, address: accounts[0] };
+  return { provider, address: accounts[0], chainId };
 }
 
 export function shortAddress(address: string) {

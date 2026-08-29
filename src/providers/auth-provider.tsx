@@ -18,7 +18,7 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
-  signInWithWallet: () => Promise<{ error?: string }>;
+  signInWithWallet: (options?: { provider?: import('../lib/fuji').InjectedEthereum; address?: string }) => Promise<{ error?: string; offline?: boolean }>;
   signInWithGoogle: () => Promise<void>;
   signInWithGithub: () => Promise<void>;
   signInWithMicrosoft: () => Promise<void>;
@@ -167,9 +167,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {};
   }, []);
 
-  const signInWithWallet = useCallback(async () => {
+  const signInWithWallet = useCallback(async (options?: { provider?: import('../lib/fuji').InjectedEthereum; address?: string }) => {
     try {
-      const result = await authenticateWithWallet();
+      const result = await authenticateWithWallet(options);
       if (result.error) {
         return { error: result.error };
       }
@@ -179,11 +179,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile({
           id: result.user.id,
           email: result.user.email!,
-          full_name: result.user.user_metadata.full_name || result.user.email!.split('@')[0],
+          full_name: result.user.user_metadata?.full_name || result.user.email!.split('@')[0],
           avatar_url: null,
         });
       }
-      return {};
+      return { offline: result.offline };
     } catch (err) {
       return { error: err instanceof Error ? err.message : 'Wallet sign-in failed' };
     }

@@ -102,7 +102,7 @@ export default function LandingPage() {
           <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
             <WalletSignInButton
               variant="default"
-              label="Connect wallet and enter"
+              label="Connect Core or MetaMask"
               className="h-12 px-8 text-base bg-blockacre-500 hover:bg-blockacre-600 text-white font-semibold shadow-lg shadow-blockacre-500/10"
             />
             <button
