@@ -4,7 +4,7 @@ import { useAuth } from '../providers/auth-provider';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { ArrowRight, Lock, Eye, EyeOff, Building2 } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function UpdatePasswordPage() {
@@ -13,23 +13,21 @@ export default function UpdatePasswordPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const { updatePassword, getSession } = useAuth();
+  const { updatePassword, session, isLoading: isAuthLoading } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Check if we have a hash in the URL or a valid session
-    // Supabase password recovery redirects with hash fragments
-    const checkSession = async () => {
-      const session = await getSession();
-      if (!session && !window.location.hash) {
-        toast.error('Invalid or expired password reset link');
-        navigate('/login');
-        return;
-      }
-      setIsReady(true);
-    };
-    checkSession();
-  }, [navigate, getSession]);
+    if (isAuthLoading) return;
+    const hasRecoveryHash =
+      window.location.hash.includes('type=recovery') ||
+      window.location.hash.includes('access_token');
+    if (!session && !hasRecoveryHash) {
+      toast.error('Invalid or expired password reset link');
+      navigate('/login');
+      return;
+    }
+    setIsReady(true);
+  }, [navigate, session, isAuthLoading]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,14 +39,14 @@ export default function UpdatePasswordPage() {
       toast.error('Passwords do not match');
       return;
     }
-    if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+    if (password.length < 8) {
+      toast.error('Password must be at least 8 characters');
       return;
     }
     setIsLoading(true);
     const result = await updatePassword(password);
     setIsLoading(false);
-    if (!result.success) {
+    if (result.error) {
       toast.error(result.error || 'Failed to update password');
     } else {
       toast.success('Password updated successfully! Logging you in...');

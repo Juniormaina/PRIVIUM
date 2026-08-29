@@ -16,7 +16,7 @@ interface OnboardingItem {
 }
 
 export function OnboardingChecklist() {
-  const { currentOrganization, departments, members, markOnboardingComplete, onboardingComplete, setShowCreateOrg } = useOrganization();
+  const { currentOrganization, departments, members, markOnboardingComplete, onboardingComplete } = useOrganization();
   const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(false);
 

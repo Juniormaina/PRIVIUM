@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
 import { useOrganization } from '../../providers/organization-provider';
-import { Avatar } from '../ui/avatar';
 import { Building2, Check, ChevronDown, Plus } from 'lucide-react';
 import { cn } from '../../lib/utils';
 

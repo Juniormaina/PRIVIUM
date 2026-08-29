@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
-import type { Tables, TablesInsert, TablesUpdate } from '../lib/database.types';
+import type { Tables, TablesUpdate } from '../lib/database.types';
 
 // ──────────────── Types ────────────────
 
@@ -297,7 +297,6 @@ export function useUpdateMemberRole() {
   return useMutation({
     mutationFn: async ({
       memberId,
-      orgId,
       role,
     }: {
       memberId: string;
@@ -325,7 +324,7 @@ export function useRemoveMember() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ memberId, orgId }: { memberId: string; orgId: string }) => {
+    mutationFn: async ({ memberId }: { memberId: string; orgId: string }) => {
       const { error } = await supabase
         .from('organization_members')
         .delete()
@@ -392,7 +391,7 @@ export function useCancelInvitation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ invitationId, orgId }: { invitationId: string; orgId: string }) => {
+    mutationFn: async ({ invitationId }: { invitationId: string; orgId: string }) => {
       const { error } = await supabase
         .from('invitations')
         .update({ status: 'cancelled' })
@@ -446,7 +445,6 @@ export function useUpdateDepartment() {
   return useMutation({
     mutationFn: async ({
       id,
-      orgId,
       name,
     }: {
       id: string;
@@ -474,7 +472,7 @@ export function useDeleteDepartment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, orgId }: { id: string; orgId: string }) => {
+    mutationFn: async ({ id }: { id: string; orgId: string }) => {
       const { error } = await supabase
         .from('departments')
         .delete()

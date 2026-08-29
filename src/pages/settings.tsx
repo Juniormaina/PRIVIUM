@@ -20,6 +20,7 @@ import {
   NOTIFICATION_TYPES,
   type NotificationType,
 } from '../hooks/use-notifications';
+import { cn } from '../lib/utils';
 import { FUJI, addressExplorerUrl, shortAddress } from '../lib/fuji';
 import { useFujiLive } from '../hooks/use-fuji';
 import { WalletButton } from '../components/wallet-button';
@@ -38,7 +39,6 @@ import {
   Check,
   Save,
   Loader2,
-  AlertTriangle,
 } from 'lucide-react';
 
 type SettingsTab = 'profile' | 'network' | 'notifications' | 'security' | 'appearance';

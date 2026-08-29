@@ -24,7 +24,7 @@ export default function ForgotPasswordPage() {
     const result = await resetPassword(email);
     setIsLoading(false);
 
-    if (!result.success) {
+    if (result.error) {
       toast.error(result.error || 'Failed to send reset link');
     } else {
       setIsSent(true);

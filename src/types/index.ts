@@ -93,9 +93,9 @@ export interface AuditLog {
 export interface UserProfile {
   id: string;
   email: string;
-  full_name?: string;
-  avatar_url?: string;
-  created_at: string;
+  full_name?: string | null;
+  avatar_url?: string | null;
+  created_at?: string | null;
 }
 
 export interface DashboardStats {

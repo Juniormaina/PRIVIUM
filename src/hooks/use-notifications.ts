@@ -95,7 +95,7 @@ export function useMarkAsRead() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ notificationId, orgId }: { notificationId: string; orgId: string }) => {
+    mutationFn: async ({ notificationId }: { notificationId: string; orgId: string }) => {
       const { error } = await supabase
         .from('notifications')
         .update({ read: true } satisfies Partial<Notification>)

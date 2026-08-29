@@ -148,10 +148,9 @@ export function usePlatformMetrics() {
   return useQuery({
     queryKey: adminKeys.metrics(),
     queryFn: async () => {
-      const [orgsResult, membersResult, txResult, payrollResult, approvalsResult, profilesResult] =
+      const [orgsResult, txResult, payrollResult, approvalsResult, profilesResult] =
         await Promise.allSettled([
           supabase.from('organizations').select('id, is_active'),
-          supabase.from('organization_members').select('id', { count: 'exact', head: true }),
           supabase.from('transactions').select('amount'),
           supabase.from('payroll_cycles').select('id', { count: 'exact', head: true }),
           supabase.from('approval_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),

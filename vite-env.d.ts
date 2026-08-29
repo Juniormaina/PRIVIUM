@@ -15,11 +15,15 @@ declare module '*.svg?import&react' {
   export default src;
 }
 
-interface Window {
-  ethereum?: import('ethers').Eip1193Provider & {
-    isMetaMask?: boolean;
-    isCore?: boolean;
-    on?: (event: string, cb: (...args: unknown[]) => void) => void;
-    removeListener?: (event: string, cb: (...args: unknown[]) => void) => void;
-  };
+export {};
+
+declare global {
+  interface Window {
+    ethereum?: import('ethers').Eip1193Provider & {
+      isMetaMask?: boolean;
+      isCore?: boolean;
+      on?: (event: string, cb: (...args: unknown[]) => void) => void;
+      removeListener?: (event: string, cb: (...args: unknown[]) => void) => void;
+    };
+  }
 }

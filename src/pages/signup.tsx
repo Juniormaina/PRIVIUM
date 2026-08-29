@@ -64,7 +64,7 @@ export default function SignupPage() {
 
     if (result.error) {
       toast.error(result.error);
-    } else if ((result as { needsVerification?: boolean }).needsVerification) {
+    } else if (result.needsVerification) {
       toast.success('Account created! Please check your email to verify your account.');
       navigate('/login', { replace: true });
     } else {

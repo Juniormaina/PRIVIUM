@@ -35,11 +35,9 @@ export default function OrganizationPage() {
     areMembersLoading,
     departments,
     isAdmin,
-    userRole,
     updateMemberRole,
     removeMember,
     invitations,
-    areInvitationsLoading,
     cancelInvitation,
   } = useOrganization();
 

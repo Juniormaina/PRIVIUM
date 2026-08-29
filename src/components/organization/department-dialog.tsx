@@ -3,8 +3,7 @@ import { Dialog } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import { useOrganization } from '../../providers/organization-provider';
-import { Building2, Plus, Pencil, Trash2, Users } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { Building2, Plus, Pencil, Trash2 } from 'lucide-react';
 
 export function DepartmentDialog() {
   const { departments, areDepartmentsLoading, createDepartment, updateDepartment, deleteDepartment } = useOrganization();

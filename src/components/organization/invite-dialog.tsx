@@ -3,7 +3,7 @@ import { Dialog } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import { useOrganization } from '../../providers/organization-provider';
-import { Mail, Send, UserPlus } from 'lucide-react';
+import { Send, UserPlus } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { OrgRole } from '../../hooks/use-organization';
 import { ROLE_LABELS, ROLE_DESCRIPTIONS } from '../../hooks/use-organization';

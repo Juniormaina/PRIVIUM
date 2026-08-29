@@ -15,8 +15,8 @@ interface RoleBadgeProps {
   isCurrentUser?: boolean;
 }
 
-export function RoleBadge({ role, memberId, onChangeRole, isCurrentUser }: RoleBadgeProps) {
-  const { isAdmin, userRole } = useOrganization();
+export function RoleBadge({ role, onChangeRole, isCurrentUser }: RoleBadgeProps) {
+  const { isAdmin } = useOrganization();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 

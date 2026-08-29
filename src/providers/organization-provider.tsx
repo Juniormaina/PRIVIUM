@@ -6,8 +6,6 @@ import {
   useEffect,
   type ReactNode,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
 import {
   useMyOrganizations,
   useOrganization as useOrganizationQuery,
@@ -83,7 +81,6 @@ const OrganizationContext = createContext<OrganizationContextValue | undefined>(
 
 export function OrganizationProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const navigate = useNavigate();
 
   const [currentOrgId, setCurrentOrgId_] = useState<string | null>(() => {
     return localStorage.getItem('currentOrgId');
