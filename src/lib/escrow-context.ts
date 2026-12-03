@@ -5,20 +5,26 @@ import { readAllDeedSupplies, readEscrow } from '../hooks/use-fuji';
 
 /** Read-only Fuji snapshot for the escrow assistant. */
 export async function buildLiveEscrowContext(): Promise<string> {
-  const escrowAddr = addresses.AgenticMilestoneEscrow;
-  const live = await contractHasCode(escrowAddr);
-  const snap = live ? await readEscrow(escrowAddr) : null;
+  const live = await contractHasCode(addresses.AgenticMilestoneEscrow);
   const supplies = await readAllDeedSupplies();
   const lines = [
     `Network: ${FUJI.name} (chain ${FUJI.chainId})`,
     `Contracts live: ${live ? 'yes' : 'no (placeholders / no bytecode)'}`,
-    `Escrow ${escrowAddr}: deposited ${snap?.deposited ?? 'n/a'} USDC, released ${snap?.released ?? 'n/a'} USDC, remaining ${snap?.remaining ?? 'n/a'} USDC`,
-    `Fee: 3% of each releaseMilestone to the escrow owner`,
-    'Deed supply:',
+    'Fee: 3% of each finalized milestone; 97% to the developer',
+    'Per-property escrow and deed supply:',
   ];
   for (const p of PROPERTIES_LIST) {
     const minted = supplies[p.id];
-    lines.push(`- ${p.symbol} (${p.name}): minted ${minted === null ? 'n/a' : minted.toFixed(2)} / ${p.totalFractions} listed. Developer: ${p.developer}. Next listed milestone: ${p.milestones[0]?.title}`);
+    const snap = live ? await readEscrow(p.escrow) : null;
+    const states = snap
+      ? snap.milestones.map((m, i) => `${i + 1}:${m.status}`).join(', ')
+      : 'n/a';
+    lines.push(
+      `- ${p.symbol} (${p.name}): minted ${minted === null ? 'n/a' : minted.toFixed(2)} / ${p.totalFractions}. ` +
+        `Escrow ${p.escrow}: deposited ${snap?.deposited ?? 'n/a'}, released ${snap?.released ?? 'n/a'}, ` +
+        `guardian window ${snap ? Math.round(snap.challengeWindow / 3600) + 'h' : 'n/a'}${snap?.paused ? ' (PAUSED)' : ''}. ` +
+        `Milestones [${states}]. Developer: ${p.developer}.`,
+    );
   }
   return lines.join('\n');
 }

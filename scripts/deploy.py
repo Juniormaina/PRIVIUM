@@ -12,7 +12,9 @@ ARTIFACTS_DIR = os.path.join(BASE_DIR, "supabase", "functions", "avalanche", "co
 PUBLIC_ADDRESSES = os.path.join(BASE_DIR, "public", "addresses.json")
 SRC_ADDRESSES = os.path.join(BASE_DIR, "src", "lib", "addresses.json")
 FUJI_CONFIG_FILE = os.path.join(BASE_DIR, "shared", "fuji.json")
+MILESTONES_FILE = os.path.join(BASE_DIR, "shared", "milestones.json")
 DEPLOYMENT_RECORD = os.path.join(BASE_DIR, "public", "deployments", "fuji.json")
+EDGE_LISTINGS = os.path.join(BASE_DIR, "supabase", "functions", "avalanche", "listings.json")
 
 def load_fuji_config():
     defaults = {
@@ -27,8 +29,13 @@ def load_fuji_config():
             defaults.update(json.load(f))
     return defaults
 
+def hx(h):
+    """web3 v7 HexBytes.hex() drops the 0x prefix; explorers and the Hub need it."""
+    v = h.hex() if hasattr(h, "hex") else str(h)
+    return v if v.startswith("0x") else "0x" + v
+
 FUJI = load_fuji_config()
-FUJI_RPC_URL = FUJI["rpcUrl"]
+FUJI_RPC_URL = os.getenv("FUJI_RPC_URL") or FUJI["rpcUrl"]  # override only for local 43113 test chains
 FUJI_CHAIN_ID = int(FUJI["chainId"])
 EXPLORER = FUJI.get("explorerUrl", "https://testnet.snowtrace.io")
 
@@ -43,7 +50,17 @@ PLACEHOLDER_ADDRESSES = {
     "OnChainDeedLog_Watamu": "0x00000000000000000000000000000000000ba004",
     "OnChainDeedLog_WatamuHeights": "0x00000000000000000000000000000000000ba004",
     "AgenticMilestoneEscrow": "0x00000000000000000000000000000000000e5c01",
+    "AgenticMilestoneEscrow_MalindiCove": "0x00000000000000000000000000000000000e5c01",
+    "AgenticMilestoneEscrow_WatamuVilla": "0x00000000000000000000000000000000000e5c02",
+    "AgenticMilestoneEscrow_MalindiComm": "0x00000000000000000000000000000000000e5c03",
+    "AgenticMilestoneEscrow_WatamuHeights": "0x00000000000000000000000000000000000e5c04",
 }
+
+
+def load_schedule():
+    with open(MILESTONES_FILE, "r") as f:
+        data = json.load(f)
+    return {k: v for k, v in data.items() if not k.startswith("_")}
 
 def write_addresses(addresses):
     for path in [PUBLIC_ADDRESSES, SRC_ADDRESSES]:
@@ -51,6 +68,20 @@ def write_addresses(addresses):
         with open(path, "w") as f:
             json.dump(addresses, f, indent=2)
         print(f"[+] Saved addresses to {path}")
+
+def write_edge_listings(addresses):
+    """Deed -> escrow map the avalanche edge function uses to verify deposits before minting."""
+    listings = []
+    for property_id, entry in load_schedule().items():
+        listings.append({
+            "propertyId": property_id,
+            "deed": addresses[entry["deedKey"]],
+            "escrow": addresses[entry["escrowKey"]],
+            "totalFractions": entry["totalFractions"],
+        })
+    with open(EDGE_LISTINGS, "w") as f:
+        json.dump({"usdc": addresses["MockUSDC"], "listings": listings}, f, indent=2)
+    print(f"[+] Saved edge listings to {EDGE_LISTINGS}")
 
 def write_deployment_record(payload):
     os.makedirs(os.path.dirname(DEPLOYMENT_RECORD), exist_ok=True)
@@ -69,6 +100,7 @@ def generate_mock_addresses():
     print(f"[*] Faucet: {FUJI.get('faucetUrl')}")
 
     write_addresses(PLACEHOLDER_ADDRESSES)
+    write_edge_listings(PLACEHOLDER_ADDRESSES)
     write_deployment_record({
         "live": False,
         "chainId": FUJI_CHAIN_ID,
@@ -135,14 +167,36 @@ def deploy_contract(name, *args):
     signed_tx = w3.eth.account.sign_transaction(tx_data, PRIVATE_KEY)
     raw = getattr(signed_tx, "raw_transaction", getattr(signed_tx, "rawTransaction", None))
     tx_hash = w3.eth.send_raw_transaction(raw)
-    print(f"[*] Broadcasted transaction. Hash: {tx_hash.hex()}")
-    print(f"    {EXPLORER}/tx/{tx_hash.hex()}")
+    print(f"[*] Broadcasted transaction. Hash: {hx(tx_hash)}")
+    print(f"    {EXPLORER}/tx/{hx(tx_hash)}")
 
     receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=180)
     contract_address = receipt.contractAddress
     print(f"[+] Deployed {name} to: {contract_address}")
     print(f"    {EXPLORER}/address/{contract_address}")
-    return contract_address, tx_hash.hex(), receipt.blockNumber
+    return contract_address, hx(tx_hash), receipt.blockNumber
+
+def send_tx(fn, label):
+    nonce = w3.eth.get_transaction_count(deployer_address)
+    tx = fn.build_transaction({
+        'from': deployer_address,
+        'nonce': nonce,
+        'gasPrice': w3.eth.gas_price,
+        'chainId': chain_id,
+    })
+    try:
+        tx['gas'] = int(w3.eth.estimate_gas(tx) * 1.2)
+    except Exception:
+        tx['gas'] = 300000
+    signed = w3.eth.account.sign_transaction(tx, PRIVATE_KEY)
+    raw = getattr(signed, "raw_transaction", getattr(signed, "rawTransaction", None))
+    tx_hash = w3.eth.send_raw_transaction(raw)
+    receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=180)
+    if receipt.status != 1:
+        print(f"[Error] {label} reverted: {hx(tx_hash)}")
+        sys.exit(1)
+    print(f"[+] {label}: {EXPLORER}/tx/{hx(tx_hash)}")
+    return hx(tx_hash)
 
 def main():
     addresses = {}
@@ -178,17 +232,38 @@ def main():
     agent_key = os.getenv("AGENT_PRIVATE_KEY") or PRIVATE_KEY
     agent_address = w3.eth.account.from_key(agent_key).address
     developer_address = os.getenv("DEVELOPER_ADDRESS") or deployer_address
+    guardian_address = os.getenv("GUARDIAN_ADDRESS") or deployer_address
+    if guardian_address.lower() == deployer_address.lower():
+        print("[!] GUARDIAN_ADDRESS is the deployer. For real funds use a separate (ideally cold or multisig) guardian,")
+        print("    otherwise one leaked key can propose and confirm a new developer.")
+    challenge_window = int(os.getenv("CHALLENGE_WINDOW_SECONDS", "86400"))
 
-    escrow_address, escrow_tx, escrow_block = deploy_contract(
-        "AgenticMilestoneEscrow",
-        usdc_address,
-        developer_address,
-        agent_address,
-    )
-    addresses["AgenticMilestoneEscrow"] = escrow_address
-    txs["AgenticMilestoneEscrow"] = {"txHash": escrow_tx, "block": escrow_block, "address": escrow_address}
+    escrow_artifact = load_artifact("AgenticMilestoneEscrow")
+    schedule = load_schedule()
+    for property_id, entry in schedule.items():
+        key = entry["escrowKey"]
+        escrow_address, escrow_tx, escrow_block = deploy_contract(
+            "AgenticMilestoneEscrow",
+            usdc_address,
+            developer_address,
+            agent_address,
+            guardian_address,
+            challenge_window,
+        )
+        addresses[key] = escrow_address
+        txs[key] = {"txHash": escrow_tx, "block": escrow_block, "address": escrow_address, "milestones": []}
+
+        escrow = w3.eth.contract(address=escrow_address, abi=escrow_artifact["abi"])
+        for m in entry["milestones"]:
+            amount = int(m["amountUsdc"]) * 10**6
+            txh = send_tx(escrow.functions.addMilestone(amount), f"{key}.addMilestone({m['id']})")
+            txs[key]["milestones"].append({"id": m["id"], "amountUsdc": m["amountUsdc"], "txHash": txh})
+
+    # Backward-compatible alias: older UI paths read a single escrow address.
+    addresses["AgenticMilestoneEscrow"] = addresses["AgenticMilestoneEscrow_MalindiCove"]
 
     write_addresses(addresses)
+    write_edge_listings(addresses)
     write_deployment_record({
         "live": True,
         "chainId": FUJI_CHAIN_ID,
@@ -199,11 +274,15 @@ def main():
         "deployer": deployer_address,
         "developer": developer_address,
         "agent": agent_address,
+        "guardian": guardian_address,
+        "challengeWindowSeconds": challenge_window,
         "contracts": txs,
     })
 
     print("\n[+] Fuji deployment completed successfully!")
-    print(f"[*] Agent (releaseMilestone): {agent_address}")
+    print(f"[*] Agent (approveMilestone): {agent_address}")
+    print(f"[*] Guardian (vetoMilestone): {guardian_address}")
+    print(f"[*] Challenge window: {challenge_window}s")
     print(f"[*] Developer: {developer_address}")
 
 if __name__ == "__main__":

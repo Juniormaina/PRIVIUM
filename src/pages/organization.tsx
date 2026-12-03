@@ -313,7 +313,7 @@ export default function OrganizationPage() {
                 </button>
 
                 <button
-                  onClick={() => navigate('/admin')}
+                  onClick={() => navigate('/developer/admin')}
                   className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-surface-300 hover:bg-surface-800/50 hover:text-surface-100 transition-colors"
                 >
                   <div className="flex items-center gap-3">
@@ -347,7 +347,7 @@ export default function OrganizationPage() {
 
                 {isAdmin && (
                   <button
-                    onClick={() => navigate('/admin')}
+                    onClick={() => navigate('/developer/admin')}
                     className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-surface-300 hover:bg-surface-800/50 hover:text-surface-100 transition-colors"
                   >
                     <div className="flex items-center gap-3">

@@ -9,10 +9,10 @@ import {
   FUJI,
   addressExplorerUrl,
   isFakeTxHash,
-  shortAddress,
   txExplorerUrl,
 } from '../lib/fuji';
-import { PROPERTIES_LIST, isSoldOut, remainingShares } from '../lib/properties';
+import { PROPERTIES_LIST, getProperty, isSoldOut, remainingShares } from '../lib/properties';
+import { MilestoneTimeline } from '../components/milestone-timeline';
 import { emptyBalances, readAllDeedSupplies, readDeedBalances, readEscrow, useFujiLive, type EscrowSnapshot } from '../hooks/use-fuji';
 import addresses from '../lib/addresses.json';
 import {
@@ -47,7 +47,8 @@ interface AgentLog {
 
 export default function DashboardPage() {
   const { address, isFuji, refreshBalance } = useWallet();
-  const escrowAddress = addresses.AgenticMilestoneEscrow;
+  const featured = getProperty('malindi');
+  const escrowAddress = featured?.escrow ?? addresses.AgenticMilestoneEscrow;
   const { live, rpcOk, checking, refresh: refreshLive } = useFujiLive(escrowAddress);
 
   const [tokenBalances, setTokenBalances] = useState<Record<string, string>>(emptyBalances);
@@ -212,7 +213,7 @@ export default function DashboardPage() {
                   Escrow (on-chain)
                 </CardTitle>
                 <CardDescription className="text-surface-400">
-                  Live <code className="text-surface-300">totalDeposited</code> / <code className="text-surface-300">totalReleased</code>. 3% of each release goes to the contract owner.
+                  Live milestone state from the property escrow. 3% of each release is the platform fee; 97% goes to the developer.
                 </CardDescription>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -237,27 +238,18 @@ export default function DashboardPage() {
               <div className="bg-surface-800/40 border border-surface-800 p-4 rounded-xl space-y-4">
                 <div className="flex justify-between items-start">
                   <div>
-                    <h4 className="font-semibold text-white text-sm">Milestone 1 — Foundation</h4>
-                    <p className="text-xs text-surface-400 mt-0.5">Release only via auditor wallet on Fuji</p>
+                    <h4 className="font-semibold text-white text-sm">{featured?.name ?? 'Escrow'} — milestones</h4>
+                    <p className="text-xs text-surface-400 mt-0.5">
+                      Agent approves, guardian can veto during the window, then anyone can release. Each property has its own escrow.
+                    </p>
                   </div>
                   <Badge variant={releasedOnChain ? 'success' : 'default'} className="border-none">
-                    {releasedOnChain ? 'Partial/full release' : escrow ? 'Locked' : 'Not deployed'}
+                    {releasedOnChain ? 'Releasing' : escrow ? 'Locked' : 'Not deployed'}
                   </Badge>
                 </div>
-                <div className="flex justify-between text-xs text-surface-400">
-                  <span>Developer: {escrow ? shortAddress(escrow.developer) : '—'}</span>
-                  <a href={addressExplorerUrl(escrowAddress)} target="_blank" rel="noreferrer" className="font-mono hover:text-privium-400">
-                    {shortAddress(escrowAddress)}
-                  </a>
-                </div>
-                <div className="h-2 w-full bg-surface-800 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-privium-500"
-                    style={{
-                      width: `${Math.min(100, parseFloat(deposited) > 0 ? (parseFloat(released) / parseFloat(deposited)) * 100 : 0)}%`,
-                    }}
-                  />
-                </div>
+                {featured && (
+                  <MilestoneTimeline milestones={featured.milestones} escrowAddress={escrowAddress} snapshot={escrow} />
+                )}
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
                   <div className="bg-surface-900/50 p-2.5 rounded-lg border border-surface-800">
                     <span className="text-surface-500 text-[10px] uppercase font-semibold">Deposited</span>
@@ -285,7 +277,7 @@ export default function DashboardPage() {
                 )}
               </div>
               <p className="text-xs text-surface-500">
-                To release funds run <code className="text-surface-300">python scripts/agent/auditor_agent.py</code> with a funded agent key. This page only reads the chain and agent logs.
+                Approve: <code className="text-surface-300">python scripts/agent/auditor_agent.py --property malindi</code>. Release after the guardian window: add <code className="text-surface-300">--finalize</code>. This page only reads the chain and agent logs.
               </p>
             </CardContent>
           </Card>

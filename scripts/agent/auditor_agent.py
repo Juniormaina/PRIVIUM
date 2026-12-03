@@ -34,6 +34,8 @@ load_dotenv()
 # ──────────────── Paths ────────────────
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCS_DIR = os.path.join(BASE_DIR, "scripts", "agent", "documents")
+PUBLIC_DOCS_DIR = os.path.join(BASE_DIR, "public", "docs")
+MILESTONES_FILE = os.path.join(BASE_DIR, "shared", "milestones.json")
 LOGS_FILE = os.path.join(BASE_DIR, "public", "agent_logs.json")
 ADDRESSES_FILE = os.path.join(BASE_DIR, "public", "addresses.json")
 ARTIFACTS_DIR = os.path.join(BASE_DIR, "supabase", "functions", "avalanche", "contracts")
@@ -53,8 +55,14 @@ def load_fuji_config():
             defaults.update(json.load(f))
     return defaults
 
+def hx(h):
+    """web3 v7 HexBytes.hex() drops the 0x prefix; explorers and the Hub need it."""
+    v = h.hex() if hasattr(h, "hex") else str(h)
+    return v if v.startswith("0x") else "0x" + v
+
 FUJI = load_fuji_config()
-FUJI_RPC_URL = FUJI["rpcUrl"]
+# FUJI_RPC_URL env override exists for local test chains that also use chain ID 43113.
+FUJI_RPC_URL = os.getenv("FUJI_RPC_URL") or FUJI["rpcUrl"]
 FUJI_CHAIN_ID = int(FUJI["chainId"])
 FUJI_EXPLORER = FUJI.get("explorerUrl", "https://testnet.snowtrace.io")
 
@@ -118,19 +126,19 @@ def run_rag_audit():
         pass
     collection = chroma_client.create_collection(collection_name)
     
-    # 3. Read and Ingest compliance reports
-    if not os.path.exists(DOCS_DIR):
-        os.makedirs(DOCS_DIR, exist_ok=True)
-        log_step("INGEST_ERROR", f"Documents directory '{DOCS_DIR}' was missing. Created it.", "WARNING")
-        return False, "No documents found", None
-        
-    files = [f for f in os.listdir(DOCS_DIR) if f.endswith(".txt")]
+    # 3. Read and Ingest compliance reports (scripts/agent/documents, else public/docs)
+    docs_dir = DOCS_DIR if os.path.isdir(DOCS_DIR) and any(f.endswith(".txt") for f in os.listdir(DOCS_DIR)) else PUBLIC_DOCS_DIR
+    if not os.path.isdir(docs_dir):
+        log_step("INGEST_ERROR", f"No documents directory found ({DOCS_DIR} or {PUBLIC_DOCS_DIR}).", "WARNING")
+        return False, None, None
+
+    files = [f for f in os.listdir(docs_dir) if f.endswith(".txt") and (not PROPERTY_PREFIX or f.startswith(PROPERTY_PREFIX))]
     if not files:
         log_step("INGEST_ERROR", "No compliance reports found in documents folder.", "WARNING")
         return False, "No documents found", None
 
     for i, file_name in enumerate(files):
-        file_path = os.path.join(DOCS_DIR, file_name)
+        file_path = os.path.join(docs_dir, file_name)
         log_step("INGEST", f"Ingesting compliance document: {file_name} into ChromaDB")
         with open(file_path, "r", encoding="utf-8") as f:
             content = f.read()
@@ -145,7 +153,8 @@ def run_rag_audit():
     log_step("CHROMA_INGEST_COMPLETE", f"Ingested {len(files)} documents successfully.")
 
     # 4. RAG Query: Check if foundation is complete
-    query_text = "Is Milestone 1 (Foundation and Structural Groundwork) 100% complete and certified without defects?"
+    target_title = TARGET_MILESTONE_TITLE or "Foundation and Structural Groundwork"
+    query_text = f"Is Milestone {TARGET_MILESTONE_NUMBER} ({target_title}) 100% complete and certified without defects?"
     log_step("QUERY", f"Performing vector search in Chroma DB. Query: '{query_text}'")
     
     results = collection.query(
@@ -161,6 +170,13 @@ def run_rag_audit():
 
     checklist = parse_milestone_checklist(retrieved_doc)
     log_step("AUDIT_EVAL", "Structured milestone checklist parsed from retrieved document", "INFO", checklist)
+
+    if checklist["approved"] and str(checklist["milestone_id"]) != str(TARGET_MILESTONE_NUMBER):
+        log_step("AUDIT_DECISION", (
+            f"Report certifies milestone {checklist['milestone_id']} but the next open on-chain milestone "
+            f"is {TARGET_MILESTONE_NUMBER}. Refusing to approve out of order."
+        ), "FAILED", checklist)
+        return False, None, retrieved_doc
 
     if checklist["approved"]:
         log_step("AUDIT_DECISION", checklist["reasoning"], "SUCCESS", {
@@ -255,140 +271,230 @@ def is_dummy_key(key):
     return normalized == DUMMY_PRIVATE_KEY.lower()
 
 
-def execute_milestone_release(proof_hash):
-    log_step("ON_CHAIN_EXEC_START", f"Initiating releaseMilestone on {FUJI.get('name', 'Fuji')}...", "START")
+STATUS_NAMES = ["Pending", "Approved", "Vetoed", "Released"]
 
-    escrow_address = None
+# Set in __main__ from --property and the on-chain schedule.
+PROPERTY_ID = "malindi"
+PROPERTY_PREFIX = ""
+TARGET_MILESTONE_NUMBER = 1
+TARGET_MILESTONE_TITLE = ""
+
+
+def load_schedule():
+    with open(MILESTONES_FILE, "r") as f:
+        data = json.load(f)
+    return {k: v for k, v in data.items() if not k.startswith("_")}
+
+
+def connect_escrow(property_id):
+    """Return (w3, escrow_contract, account) or (None, None, None) with a logged reason."""
+    schedule = load_schedule()
+    entry = schedule.get(property_id)
+    if not entry:
+        log_step("ON_CHAIN_ERROR", f"Unknown property '{property_id}'. Known: {', '.join(schedule)}", "ERROR")
+        return None, None, None
+
+    addresses = {}
     if os.path.exists(ADDRESSES_FILE):
-        try:
-            with open(ADDRESSES_FILE, "r") as f:
-                addresses = json.load(f)
-                escrow_address = addresses.get("AgenticMilestoneEscrow")
-        except Exception as e:
-            print(f"Error reading addresses file: {e}")
-
+        with open(ADDRESSES_FILE, "r") as f:
+            addresses = json.load(f)
+    escrow_address = addresses.get(entry["escrowKey"]) or (addresses.get("AgenticMilestoneEscrow") if property_id == "malindi" else None)
     if not escrow_address:
-        log_step("ON_CHAIN_ERROR", "Escrow address missing from public/addresses.json. Deploy first.", "ERROR")
-        return False
+        log_step("ON_CHAIN_ERROR", f"{entry['escrowKey']} missing from public/addresses.json. Deploy first.", "ERROR")
+        return None, None, None
 
-    if DRY_RUN or is_dummy_key(PRIVATE_KEY):
-        log_step("TX_DRY_RUN", "DRY_RUN or dummy key: RAG passed, not broadcasting. Set AGENT_PRIVATE_KEY and funded Fuji AVAX to release.", "WARNING", {
-            "contract_address": escrow_address,
-            "proof_hash": proof_hash,
-            "explorer": FUJI_EXPLORER,
-        })
-        return False
-
-    log_step("ON_CHAIN_CONNECT", f"Connecting to Fuji RPC: {FUJI_RPC_URL}")
     w3 = Web3(Web3.HTTPProvider(FUJI_RPC_URL))
-
     if not w3.is_connected():
         log_step("ON_CHAIN_ERROR", "Failed to connect to Avalanche Fuji RPC", "ERROR")
-        return False
-
+        return None, None, None
     chain_id = w3.eth.chain_id
-    log_step("ON_CHAIN_CONNECT", f"Connected. Chain ID: {chain_id} (expected {FUJI_CHAIN_ID})")
     if chain_id != FUJI_CHAIN_ID:
         log_step("ON_CHAIN_ERROR", f"Wrong chain {chain_id}; refusing to send.", "ERROR")
-        return False
+        return None, None, None
 
-    escrow_json_path = os.path.join(ARTIFACTS_DIR, "AgenticMilestoneEscrow.json")
-    if not os.path.exists(escrow_json_path):
-        log_step("ON_CHAIN_ERROR", f"Contract artifact not found at {escrow_json_path}. Compile first.", "ERROR")
-        return False
+    with open(os.path.join(ARTIFACTS_DIR, "AgenticMilestoneEscrow.json"), "r") as f:
+        abi = json.load(f)["abi"]
 
-    with open(escrow_json_path, "r") as f:
-        artifact = json.load(f)
-        escrow_abi = artifact["abi"]
+    checksum = Web3.to_checksum_address(escrow_address)
+    if len(w3.eth.get_code(checksum)) == 0:
+        log_step("ON_CHAIN_ERROR", f"No bytecode at {checksum}. Deploy to Fuji first.", "ERROR")
+        return None, None, None
 
-    try:
+    account = None
+    if not (DRY_RUN or is_dummy_key(PRIVATE_KEY)):
         account = w3.eth.account.from_key(PRIVATE_KEY)
-        agent_wallet = account.address
-        log_step("ON_CHAIN_WALLET", f"AI Agent Wallet Address: {agent_wallet}")
-    except Exception as e:
-        log_step("ON_CHAIN_ERROR", f"Failed to initialize wallet from private key: {e}", "ERROR")
-        return False
+    return w3, w3.eth.contract(address=checksum, abi=abi), account
 
-    checksum_escrow = Web3.to_checksum_address(escrow_address)
-    if len(w3.eth.get_code(checksum_escrow)) == 0:
-        log_step("ON_CHAIN_ERROR", f"No bytecode at {checksum_escrow}. Deploy to Fuji first.", "ERROR")
-        return False
 
-    escrow_contract = w3.eth.contract(address=checksum_escrow, abi=escrow_abi)
+def read_next_milestone(escrow):
+    """(index, amount, status, title) of the first unreleased milestone, or None if all are released."""
+    idx = escrow.functions.nextOpenMilestone().call()
+    count = escrow.functions.milestoneCount().call()
+    if idx >= count:
+        return None
+    amount, status, _approved_at, finalizable_at, _proof = escrow.functions.getMilestone(idx).call()
+    return idx, amount, status, finalizable_at
 
+
+def send(w3, account, fn, label):
+    if account.address and w3.eth.get_balance(account.address) == 0:
+        log_step("ON_CHAIN_ERROR", f"{account.address} has 0 AVAX. Fund it from {FUJI.get('faucetUrl', 'the Fuji faucet')}.", "ERROR")
+        return None
+    tx = fn.build_transaction({
+        "from": account.address,
+        "chainId": FUJI_CHAIN_ID,
+        "nonce": w3.eth.get_transaction_count(account.address),
+        "gasPrice": w3.eth.gas_price,
+    })
     try:
-        contract_agent = escrow_contract.functions.agentAddress().call()
-        log_step("ON_CHAIN_VALIDATION", f"On-chain configured agent: {contract_agent}")
-        if contract_agent.lower() != agent_wallet.lower():
-            log_step("ON_CHAIN_ERROR", "Agent wallet does not match escrow.agentAddress. Refusing to send.", "ERROR")
-            return False
+        tx["gas"] = int(w3.eth.estimate_gas(tx) * 1.2)
     except Exception as e:
-        log_step("ON_CHAIN_ERROR", f"Could not read agentAddress from contract: {e}", "ERROR")
+        log_step("TX_FAILED", f"{label} would revert: {e}", "ERROR")
+        return None
+    signed = w3.eth.account.sign_transaction(tx, PRIVATE_KEY)
+    raw = getattr(signed, "raw_transaction", getattr(signed, "rawTransaction", None))
+    tx_hash = w3.eth.send_raw_transaction(raw)
+    log_step("TX_PENDING", f"{label}: broadcast {hx(tx_hash)}")
+    receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=120)
+    if receipt.status != 1:
+        log_step("TX_FAILED", f"{label} reverted on-chain.", "ERROR", {"tx_hash": hx(tx_hash)})
+        return None
+    return hx(tx_hash), receipt.blockNumber
+
+
+def execute_milestone_approval(proof_hash):
+    """Agent step: approve the next open milestone. Funds stay locked until the guardian window passes."""
+    log_step("ON_CHAIN_EXEC_START", f"Approving next milestone for '{PROPERTY_ID}' on {FUJI.get('name', 'Fuji')}...", "START")
+    w3, escrow, account = connect_escrow(PROPERTY_ID)
+    if escrow is None:
         return False
 
-    release_amount = 15000000000  # 15,000 USDC (6 decimals)
-    log_step("TX_BUILDING", f"Building releaseMilestone({release_amount}, '{proof_hash}')")
+    nxt = read_next_milestone(escrow)
+    if nxt is None:
+        log_step("AUDIT_DECISION", "All milestones already released.", "INFO")
+        return False
+    idx, amount, status, _ = nxt
+    if STATUS_NAMES[status] != "Pending":
+        log_step("ON_CHAIN_ERROR", f"Milestone {idx + 1} is {STATUS_NAMES[status]}, not Pending. Nothing to approve.", "WARNING")
+        return False
 
-    try:
-        agent_avax = w3.eth.get_balance(agent_wallet)
-        log_step("TX_GAS_CHECK", f"Agent AVAX: {w3.from_wei(agent_avax, 'ether')} AVAX")
-        if agent_avax == 0:
-            log_step("ON_CHAIN_ERROR", f"Agent has 0 AVAX. Fund it from {FUJI.get('faucetUrl', 'the Fuji faucet')}.", "ERROR")
-            return False
-
-        nonce = w3.eth.get_transaction_count(agent_wallet)
-        gas_price = w3.eth.gas_price
-        tx = escrow_contract.functions.releaseMilestone(
-            release_amount,
-            proof_hash
-        ).build_transaction({
-            'chainId': chain_id,
-            'gas': 300000,
-            'gasPrice': gas_price,
-            'nonce': nonce,
+    if account is None:
+        log_step("TX_DRY_RUN", "DRY_RUN or no agent key: audit passed, not broadcasting approveMilestone.", "WARNING", {
+            "contract_address": escrow.address, "milestone": idx + 1, "proof_hash": proof_hash,
         })
-
-        signed_tx = w3.eth.account.sign_transaction(tx, PRIVATE_KEY)
-        raw_tx_bytes = getattr(signed_tx, "raw_transaction", getattr(signed_tx, "rawTransaction", None))
-        log_step("TX_BROADCAST", "Broadcasting signed transaction to Avalanche Fuji...")
-        tx_hash = w3.eth.send_raw_transaction(raw_tx_bytes)
-        explorer_tx = f"{FUJI_EXPLORER}/tx/{tx_hash.hex()}"
-        log_step("TX_PENDING", f"Broadcasted {tx_hash.hex()}. Waiting for receipt… {explorer_tx}")
-
-        receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=120)
-        if receipt.status == 1:
-            log_step("TX_SUCCESS", "Milestone funding released on Fuji.", "SUCCESS", {
-                "contract_address": checksum_escrow,
-                "amount_usdc": "15,000 USDC",
-                "proof_hash": proof_hash,
-                "tx_hash": tx_hash.hex(),
-                "block_number": receipt.blockNumber,
-                "explorer": explorer_tx,
-            })
-            return True
-
-        log_step("TX_FAILED", "Transaction reverted on-chain.", "ERROR", {"tx_hash": tx_hash.hex()})
-        return False
-    except Exception as e:
-        log_step("TX_FAILED", f"Release failed: {e}", "ERROR")
         return False
 
+    contract_agent = escrow.functions.agentAddress().call()
+    if contract_agent.lower() != account.address.lower():
+        log_step("ON_CHAIN_ERROR", "Agent wallet does not match escrow.agentAddress. Refusing to send.", "ERROR")
+        return False
 
-# ──────────────── Main Execution Loop ────────────────
+    result = send(w3, account, escrow.functions.approveMilestone(idx, proof_hash), f"approveMilestone({idx})")
+    if not result:
+        return False
+    tx_hash, block = result
+    _, _, _, finalizable_at, _ = escrow.functions.getMilestone(idx).call()
+    log_step("TX_APPROVED", f"Milestone {idx + 1} approved. Guardian can veto until {datetime.fromtimestamp(finalizable_at).isoformat()}.", "SUCCESS", {
+        "property": PROPERTY_ID,
+        "contract_address": escrow.address,
+        "milestone": idx + 1,
+        "amount_usdc": amount / 10**6,
+        "proof_hash": proof_hash,
+        "tx_hash": tx_hash,
+        "block_number": block,
+        "finalizable_at": finalizable_at,
+        "explorer": f"{FUJI_EXPLORER}/tx/{tx_hash}",
+    })
+    return True
+
+
+def execute_finalize():
+    """Anyone can finalize once the challenge window has passed. Pays developer 97%, fee 3%."""
+    log_step("ON_CHAIN_EXEC_START", f"Checking '{PROPERTY_ID}' for milestones ready to release...", "START")
+    w3, escrow, account = connect_escrow(PROPERTY_ID)
+    if escrow is None:
+        return False
+    nxt = read_next_milestone(escrow)
+    if nxt is None:
+        log_step("AUDIT_DECISION", "All milestones already released.", "INFO")
+        return False
+    idx, amount, status, finalizable_at = nxt
+    if STATUS_NAMES[status] != "Approved":
+        log_step("ON_CHAIN_ERROR", f"Milestone {idx + 1} is {STATUS_NAMES[status]}; only Approved milestones can be released.", "WARNING")
+        return False
+    now = w3.eth.get_block("latest")["timestamp"]
+    if now < finalizable_at:
+        log_step("ON_CHAIN_ERROR", f"Challenge window open for {finalizable_at - now}s more.", "WARNING")
+        return False
+    if account is None:
+        log_step("TX_DRY_RUN", "DRY_RUN or no key: not broadcasting finalizeMilestone.", "WARNING")
+        return False
+
+    result = send(w3, account, escrow.functions.finalizeMilestone(idx), f"finalizeMilestone({idx})")
+    if not result:
+        return False
+    tx_hash, block = result
+    fee = amount * 300 // 10000
+    log_step("TX_SUCCESS", f"Milestone {idx + 1} released on Fuji.", "SUCCESS", {
+        "property": PROPERTY_ID,
+        "contract_address": escrow.address,
+        "milestone": idx + 1,
+        "amount_usdc": amount / 10**6,
+        "developer_usdc": (amount - fee) / 10**6,
+        "fee_usdc": fee / 10**6,
+        "tx_hash": tx_hash,
+        "block_number": block,
+        "explorer": f"{FUJI_EXPLORER}/tx/{tx_hash}",
+    })
+    return True
+
+
+def resolve_target_from_chain():
+    """Point the RAG query at the next open on-chain milestone (falls back to the JSON schedule)."""
+    global TARGET_MILESTONE_NUMBER, TARGET_MILESTONE_TITLE
+    entry = load_schedule().get(PROPERTY_ID, {})
+    titles = [m["title"] for m in entry.get("milestones", [])]
+    idx = 0
+    try:
+        _, escrow, _ = connect_escrow(PROPERTY_ID)
+        if escrow is not None:
+            nxt = read_next_milestone(escrow)
+            idx = nxt[0] if nxt else len(titles)
+    except Exception:
+        pass
+    TARGET_MILESTONE_NUMBER = idx + 1
+    TARGET_MILESTONE_TITLE = titles[idx] if idx < len(titles) else ""
+
+
+def arg_value(flag, default=None):
+    if flag in sys.argv:
+        i = sys.argv.index(flag)
+        if i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    return default
+
+
+# ──────────────── Main ────────────────
+# python scripts/agent/auditor_agent.py [--property malindi] [--dry-run]   audit + approveMilestone
+# python scripts/agent/auditor_agent.py --property malindi --finalize      release after the guardian window
 if __name__ == "__main__":
     if "--dry-run" in sys.argv:
         DRY_RUN = True
         log_step("DRY_RUN_FLAG", "CLI --dry-run: will not broadcast.", "INFO")
 
-    approved, proof_hash, retrieved_doc = run_rag_audit()
-    if approved:
-        success = execute_milestone_release(proof_hash)
-        if success:
-            print("\n[+] Escrow milestone release executed on Fuji.")
-        else:
-            print("\n[!] Audit passed but on-chain release did not send (dry-run, missing gas, or deploy).")
-            sys.exit(1)
-    else:
-        print("\n[Error] Audit failed. Escrow release conditions not met.")
-        sys.exit(1)
+    PROPERTY_ID = arg_value("--property", "malindi")
+    PROPERTY_PREFIX = arg_value("--docs-prefix", "")
 
+    if "--finalize" in sys.argv:
+        sys.exit(0 if execute_finalize() else 1)
+
+    resolve_target_from_chain()
+    approved, proof_hash, _doc = run_rag_audit()
+    if not approved:
+        print("\n[Error] Audit failed. Escrow approval conditions not met.")
+        sys.exit(1)
+    if execute_milestone_approval(proof_hash):
+        print("\n[+] Milestone approved on Fuji. Run with --finalize after the guardian window to release funds.")
+    else:
+        print("\n[!] Audit passed but approveMilestone was not sent (dry-run, missing gas, wrong state, or not deployed).")
+        sys.exit(1)

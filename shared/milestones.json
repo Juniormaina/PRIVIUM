@@ -1,0 +1,86 @@
+{
+  "_note": "Single source for each property's on-chain milestone schedule. deploy.py calls addMilestone() in this order; the app and auditor agent read the same file. Amounts are in USDC (6 decimals on-chain). totalFractions is the share cap the edge function enforces at mint (keep in sync with src/lib/properties.ts).",
+  "malindi": {
+    "deedKey": "OnChainDeedLog_MalindiCove",
+    "escrowKey": "AgenticMilestoneEscrow_MalindiCove",
+    "milestones": [
+      {
+        "id": "m1",
+        "title": "Foundation and structural groundwork",
+        "amountUsdc": 15000
+      },
+      {
+        "id": "m2",
+        "title": "Superstructure and roofing",
+        "amountUsdc": 25000
+      },
+      {
+        "id": "m3",
+        "title": "Fit-out and handover",
+        "amountUsdc": 20000
+      }
+    ],
+    "totalFractions": 15000
+  },
+  "watamu_villa": {
+    "deedKey": "OnChainDeedLog_WatamuVilla",
+    "escrowKey": "AgenticMilestoneEscrow_WatamuVilla",
+    "milestones": [
+      {
+        "id": "m1",
+        "title": "Site clearance and piling",
+        "amountUsdc": 20000
+      },
+      {
+        "id": "m2",
+        "title": "Villa shell",
+        "amountUsdc": 40000
+      },
+      {
+        "id": "m3",
+        "title": "Finishes and landscaping",
+        "amountUsdc": 30000
+      }
+    ],
+    "totalFractions": 35000
+  },
+  "malindi_comm": {
+    "deedKey": "OnChainDeedLog_MalindiComm",
+    "escrowKey": "AgenticMilestoneEscrow_MalindiComm",
+    "milestones": [
+      {
+        "id": "m1",
+        "title": "Boundary survey and title deposit",
+        "amountUsdc": 10000
+      },
+      {
+        "id": "m2",
+        "title": "Services and access",
+        "amountUsdc": 15000
+      }
+    ],
+    "totalFractions": 20000
+  },
+  "watamu": {
+    "deedKey": "OnChainDeedLog_WatamuHeights",
+    "escrowKey": "AgenticMilestoneEscrow_WatamuHeights",
+    "milestones": [
+      {
+        "id": "m1",
+        "title": "Foundation slab",
+        "amountUsdc": 18000
+      },
+      {
+        "id": "m2",
+        "title": "Structure and envelope",
+        "amountUsdc": 32000
+      },
+      {
+        "id": "m3",
+        "title": "Interior and common areas",
+        "amountUsdc": 25000
+      }
+    ],
+    "totalFractions": 25000
+  }
+}

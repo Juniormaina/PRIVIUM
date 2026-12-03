@@ -10,7 +10,11 @@ import {
   LogOut,
   X,
   Bot,
+  HardHat,
+  Users,
+  Banknote,
 } from 'lucide-react';
+import { useOrganization } from '../../providers/organization-provider';
 import { useAuth } from '../../providers/auth-provider';
 import { Avatar } from '../ui/avatar';
 
@@ -19,6 +23,8 @@ interface NavItem {
   href: string;
   icon: ReactNode;
   badge?: string | number;
+  /** Only active on an exact path match (for section roots like /developer). */
+  exact?: boolean;
 }
 
 const mainNavItems: NavItem[] = [
@@ -28,7 +34,18 @@ const mainNavItems: NavItem[] = [
   { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5" /> },
 ];
 
-const bottomNavItems: NavItem[] = [];
+/** PRIVIUM developer workspace: shown once the user belongs to an organization. */
+const developerNavItems: NavItem[] = [
+  { label: 'Workspace', href: '/developer', icon: <HardHat className="h-5 w-5" />, exact: true },
+  { label: 'Contractor payroll', href: '/developer/payroll', icon: <Banknote className="h-5 w-5" /> },
+  { label: 'Team', href: '/developer/team', icon: <Users className="h-5 w-5" /> },
+];
+
+const developerInviteItem: NavItem = {
+  label: 'For developers',
+  href: '/developer',
+  icon: <HardHat className="h-5 w-5" />,
+};
 
 interface SidebarProps {
   isMobileOpen: boolean;
@@ -38,10 +55,12 @@ interface SidebarProps {
 export function Sidebar({ isMobileOpen, onMobileClose }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const { profile, signOut } = useAuth();
+  const { organizations } = useOrganization();
   const location = useLocation();
 
   const NavItemComponent = ({ item, collapsed: isCollapsed }: { item: NavItem; collapsed: boolean }) => {
-    const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/');
+    const isActive =
+      location.pathname === item.href || (!item.exact && location.pathname.startsWith(item.href + '/'));
 
     return (
       <NavLink
@@ -95,13 +114,20 @@ export function Sidebar({ isMobileOpen, onMobileClose }: SidebarProps) {
           <NavItemComponent key={item.href} item={item} collapsed={collapsed} />
         ))}
 
-        {bottomNavItems.length > 0 && (
+        <div className="my-3 border-t border-surface-800" />
+        {organizations.length > 0 ? (
           <>
-            {!collapsed && <div className="my-3 border-t border-surface-800" />}
-            {bottomNavItems.map((item) => (
+            {!collapsed && (
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-surface-500">
+                Developer · PRIVIUM
+              </p>
+            )}
+            {developerNavItems.map((item) => (
               <NavItemComponent key={item.href} item={item} collapsed={collapsed} />
             ))}
           </>
+        ) : (
+          <NavItemComponent item={developerInviteItem} collapsed={collapsed} />
         )}
       </nav>
 

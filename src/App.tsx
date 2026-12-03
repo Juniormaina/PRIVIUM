@@ -19,6 +19,10 @@ const SettingsPage = lazy(() => import('./pages/settings'));
 const AIAssistantPage = lazy(() => import('./pages/ai-assistant'));
 const PropertyDetailPage = lazy(() => import('./pages/property'));
 const NotFoundPage = lazy(() => import('./pages/not-found'));
+const DeveloperWorkspacePage = lazy(() => import('./pages/developer'));
+const PayrollPage = lazy(() => import('./pages/payroll'));
+const OrganizationPage = lazy(() => import('./pages/organization'));
+const AdminPage = lazy(() => import('./pages/admin'));
 
 function PageLoader() {
   return (
@@ -122,6 +126,39 @@ export default function App() {
               <Route path="/update-password" element={<UpdatePasswordPage />} />
 
               {/* Protected routes */}
+              {/* PRIVIUM developer workspace: escrow releases -> treasury -> contractor payroll */}
+              <Route
+                path="/developer"
+                element={
+                  <ProtectedRoute>
+                    <DeveloperWorkspacePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/developer/payroll"
+                element={
+                  <ProtectedRoute>
+                    <PayrollPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/developer/team"
+                element={
+                  <ProtectedRoute>
+                    <OrganizationPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/developer/admin"
+                element={
+                  <ProtectedRoute>
+                    <AdminPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/dashboard"
                 element={

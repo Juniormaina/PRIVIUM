@@ -176,7 +176,7 @@ export default function LandingPage() {
               },
               {
                 title: 'Milestone documents',
-                description: 'The auditor checks construction progress reports and inspector notes before it can call releaseMilestone.',
+                description: 'The auditor checks construction progress reports and inspector notes before it can approve a milestone. A human guardian can still veto.',
                 icon: FileText,
               },
             ].map((feature, i) => (
@@ -205,17 +205,17 @@ export default function LandingPage() {
                 Construction funds move only after a verified milestone
               </h2>
               <p className="mt-4 text-base text-surface-400 leading-relaxed">
-                Investor mUSDC is deposited into <code className="text-surface-300">AgenticMilestoneEscrow</code> on {FUJI.name}.
-                The chat assistant explains status. Only the auditor agent wallet can call <code className="text-surface-300">releaseMilestone</code>.
-                3% of each release goes to the contract owner.
+                Each property has its own <code className="text-surface-300">AgenticMilestoneEscrow</code> on {FUJI.name} with an on-chain milestone schedule.
+                The auditor agent can only <em>approve</em> a milestone. A human guardian has a challenge window to veto before funds move,
+                so no single key can release money. 3% of each release is the platform fee.
               </p>
             </div>
             <ol className="space-y-4">
               {[
                 { step: '1', title: 'Deposit', body: 'You approve mUSDC and deposit to escrow from Core or MetaMask on Fuji.' },
-                { step: '2', title: 'Deed mint', body: 'The minter edge function mints deed shares to the same wallet after the deposit is confirmed.' },
-                { step: '3', title: 'Audit', body: 'The auditor checks the milestone report and inspector notes. This chat cannot sign a release.' },
-                { step: '4', title: 'Release', body: 'If the checklist passes, the agent signs on-chain. Funds go to the developer minus the 3% owner fee.' },
+                { step: '2', title: 'Deed mint', body: 'The minter verifies your deposit on-chain, then mints deed shares to the same wallet. Each deposit mints once.' },
+                { step: '3', title: 'Audit + guardian window', body: 'The auditor approves the next milestone if the checklist passes. A guardian can veto during the window.' },
+                { step: '4', title: 'Release', body: 'After the window, anyone can release it. 97% goes to the developer, whose workspace pays contractors from it.' },
               ].map((item) => (
                 <li key={item.step} className="flex gap-4 rounded-xl border border-surface-800 bg-surface-900/30 p-4">
                   <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-blockacre-500/10 text-sm font-semibold text-blockacre-400">

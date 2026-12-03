@@ -5,7 +5,9 @@ import { Button } from './ui/button';
 import { WalletButton } from './wallet-button';
 import { useBuy } from '../hooks/use-buy';
 import { isSoldOut, remainingShares, type Property } from '../lib/properties';
-import { FUJI, txExplorerUrl } from '../lib/fuji';
+import { FUJI, txExplorerUrl, shortAddress } from '../lib/fuji';
+import { quoteBuy, KES_PER_USD, REQUIRE_KYC } from '../lib/quote';
+import { useSubmitVerification, useVerification } from '../hooks/use-verification';
 
 const PRESETS = [10, 50, 100] as const;
 
@@ -26,6 +28,15 @@ export function BuyPanel({
   const [amount, setAmount] = useState(String(Math.max(property.minUsdc, 50)));
   const soldOut = isSoldOut(property, minted);
   const left = remainingShares(property, minted);
+  const quote = quoteBuy(property, parseFloat(amount), left, parseFloat(usdcBalance) || 0);
+  const verification = useVerification();
+  const kycStatus = verification.data?.status ?? 'none';
+  const kycBlocked = REQUIRE_KYC && kycStatus !== 'verified';
+  const quoteProblem = quote.belowMinimum
+    ? `Minimum is ${property.minUsdc} mUSDC`
+    : quote.overRemaining
+      ? `Only ${left?.toLocaleString()} shares left`
+      : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,9 +130,29 @@ export function BuyPanel({
             </a>
           </div>
 
+          {quote.usdc > 0 && (
+            <dl className="rounded-lg border border-surface-800 bg-surface-900/60 p-3 text-xs space-y-1.5">
+              <QuoteRow label="You deposit" value={`${quote.usdc.toLocaleString()} mUSDC`} />
+              <QuoteRow label="Indicative value" value={`≈ KES ${quote.kes.toLocaleString()}`} hint={`at ${KES_PER_USD} KES/USD, display only`} />
+              <QuoteRow label="Shares minted" value={`${quote.shares.toLocaleString()} ${property.symbol}`} />
+              {quote.ownershipPct !== null && (
+                <QuoteRow label="Share of listing" value={`${quote.ownershipPct < 0.01 ? '<0.01' : quote.ownershipPct.toFixed(2)}%`} />
+              )}
+              <QuoteRow label="Goes to" value={`Escrow ${shortAddress(property.escrow)}`} hint="released per milestone" />
+              <QuoteRow label="Platform fee" value="None at deposit" hint="3% is taken from each developer release" />
+              <QuoteRow label="Network" value="Gas in AVAX (testnet)" />
+              {quoteProblem && <p className="text-danger pt-1">{quoteProblem}</p>}
+              {!quoteProblem && quote.overBalance && live && (
+                <p className="text-surface-400 pt-1">Wallet balance is lower; the testnet faucet tops up mUSDC first.</p>
+              )}
+            </dl>
+          )}
+
+          {REQUIRE_KYC && kycStatus !== 'verified' && <VerificationStep status={kycStatus} note={verification.data?.note ?? null} />}
+
           <Button
             type="submit"
-            disabled={!live || soldOut || !buy.address || !buy.isFuji}
+            disabled={!live || soldOut || !buy.address || !buy.isFuji || kycBlocked || !!quoteProblem}
             className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold"
           >
             {soldOut ? 'Sold out' : 'Sign buy on Fuji'}
@@ -132,6 +163,67 @@ export function BuyPanel({
             </p>
           )}
         </form>
+      )}
+    </div>
+  );
+}
+
+function QuoteRow({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-surface-500">{label}</dt>
+      <dd className="text-right text-surface-200">
+        {value}
+        {hint && <span className="block text-[10px] text-surface-500">{hint}</span>}
+      </dd>
+    </div>
+  );
+}
+
+function VerificationStep({ status, note }: { status: string; note: string | null }) {
+  const submit = useSubmitVerification();
+  const [fullName, setFullName] = useState('');
+  const [country, setCountry] = useState('KE');
+
+  if (status === 'pending') {
+    return (
+      <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
+        Identity check submitted. You can buy once an operator verifies it.
+      </p>
+    );
+  }
+
+  return (
+    <div className="rounded-lg border border-surface-800 bg-surface-900/60 p-3 space-y-2">
+      <p className="text-xs text-surface-300">
+        {status === 'rejected'
+          ? `Verification was not approved${note ? `: ${note}` : ''}. You can resubmit after contacting support.`
+          : 'Verify your identity before buying. Deeds are only minted to verified investors.'}
+      </p>
+      {status === 'none' && (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Full legal name"
+            className="flex-1 rounded-lg border border-surface-700 bg-surface-800 p-2 text-xs text-white outline-none focus:border-privium-500"
+          />
+          <input
+            value={country}
+            onChange={(e) => setCountry(e.target.value.slice(0, 2))}
+            placeholder="KE"
+            aria-label="Country code"
+            className="w-16 rounded-lg border border-surface-700 bg-surface-800 p-2 text-xs uppercase text-white outline-none focus:border-privium-500"
+          />
+          <Button
+            type="button"
+            size="sm"
+            disabled={fullName.trim().length < 3 || country.length !== 2 || submit.isPending}
+            onClick={() => submit.mutate({ fullName, country })}
+          >
+            Submit
+          </Button>
+        </div>
       )}
     </div>
   );

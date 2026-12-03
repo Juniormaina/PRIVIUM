@@ -138,6 +138,72 @@ export type Database = {
           },
         ]
       }
+      deed_mint_claims: {
+        Row: {
+          created_at: string
+          deed_address: string
+          deposit_tx_hash: string
+          mint_tx_hash: string | null
+          shares: number
+          user_id: string
+          wallet_address: string
+        }
+        Insert: {
+          created_at?: string
+          deed_address: string
+          deposit_tx_hash: string
+          mint_tx_hash?: string | null
+          shares: number
+          user_id: string
+          wallet_address: string
+        }
+        Update: {
+          created_at?: string
+          deed_address?: string
+          deposit_tx_hash?: string
+          mint_tx_hash?: string | null
+          shares?: number
+          user_id?: string
+          wallet_address?: string
+        }
+        Relationships: []
+      }
+      developer_projects: {
+        Row: {
+          created_at: string
+          developer_wallet: string
+          escrow_address: string
+          id: string
+          linked_by: string
+          organization_id: string
+          property_id: string
+          treasury_account_id: string | null
+          verified_on_chain: boolean
+        }
+        Insert: {
+          created_at?: string
+          developer_wallet: string
+          escrow_address: string
+          id?: string
+          linked_by: string
+          organization_id: string
+          property_id: string
+          treasury_account_id?: string | null
+          verified_on_chain?: boolean
+        }
+        Update: {
+          created_at?: string
+          developer_wallet?: string
+          escrow_address?: string
+          id?: string
+          linked_by?: string
+          organization_id?: string
+          property_id?: string
+          treasury_account_id?: string | null
+          verified_on_chain?: boolean
+        }
+        Relationships: []
+      }
       deed_purchases: {
         Row: {
           created_at: string
@@ -174,6 +240,36 @@ export type Database = {
           tx_hash?: string
           user_id?: string
           wallet_address?: string
+        }
+        Relationships: []
+      }
+      investor_verifications: {
+        Row: {
+          country: string
+          full_name: string
+          note: string | null
+          reviewed_at: string | null
+          status: string
+          submitted_at: string
+          user_id: string
+        }
+        Insert: {
+          country: string
+          full_name: string
+          note?: string | null
+          reviewed_at?: string | null
+          status?: string
+          submitted_at?: string
+          user_id: string
+        }
+        Update: {
+          country?: string
+          full_name?: string
+          note?: string | null
+          reviewed_at?: string | null
+          status?: string
+          submitted_at?: string
+          user_id?: string
         }
         Relationships: []
       }

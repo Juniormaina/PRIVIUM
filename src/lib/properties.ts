@@ -1,4 +1,17 @@
 import addresses from './addresses.json';
+import schedule from '../../shared/milestones.json';
+
+type AddressKey = keyof typeof addresses;
+type ScheduleKey = Exclude<keyof typeof schedule, '_note'>;
+
+function escrowFor(id: ScheduleKey): string {
+  const key = schedule[id].escrowKey as AddressKey;
+  return addresses[key] ?? addresses.AgenticMilestoneEscrow;
+}
+
+function milestonesFor(id: ScheduleKey): Milestone[] {
+  return schedule[id].milestones.map((m) => ({ ...m }));
+}
 
 export interface Milestone {
   id: string;
@@ -41,13 +54,9 @@ export const PROPERTY_DATA: Record<string, Property> = {
     pricePerFraction: 10,
     address: addresses.OnChainDeedLog_MalindiCove,
     minUsdc: 10,
-    escrow: addresses.AgenticMilestoneEscrow,
+    escrow: escrowFor('malindi'),
     image: 'linear-gradient(135deg, #0ea5e9 0%, #1e40af 100%)',
-    milestones: [
-      { id: 'm1', title: 'Foundation and structural groundwork', amountUsdc: 15000 },
-      { id: 'm2', title: 'Superstructure and roofing', amountUsdc: 25000 },
-      { id: 'm3', title: 'Fit-out and handover', amountUsdc: 20000 },
-    ],
+    milestones: milestonesFor('malindi'),
     documents: [
       {
         title: 'malindi_cove_progress_report.txt',
@@ -67,13 +76,9 @@ export const PROPERTY_DATA: Record<string, Property> = {
     pricePerFraction: 10,
     address: addresses.OnChainDeedLog_WatamuVilla,
     minUsdc: 10,
-    escrow: addresses.AgenticMilestoneEscrow,
+    escrow: escrowFor('watamu_villa'),
     image: 'linear-gradient(135deg, #059669 0%, #1e3a8a 100%)',
-    milestones: [
-      { id: 'm1', title: 'Site clearance and piling', amountUsdc: 20000 },
-      { id: 'm2', title: 'Villa shell', amountUsdc: 40000 },
-      { id: 'm3', title: 'Finishes and landscaping', amountUsdc: 30000 },
-    ],
+    milestones: milestonesFor('watamu_villa'),
     documents: [{ title: 'Pending developer upload', kind: 'Construction progress' }],
   },
   malindi_comm: {
@@ -87,12 +92,9 @@ export const PROPERTY_DATA: Record<string, Property> = {
     pricePerFraction: 10,
     address: addresses.OnChainDeedLog_MalindiComm,
     minUsdc: 10,
-    escrow: addresses.AgenticMilestoneEscrow,
+    escrow: escrowFor('malindi_comm'),
     image: 'linear-gradient(135deg, #b45309 0%, #7c2d12 100%)',
-    milestones: [
-      { id: 'm1', title: 'Boundary survey and title deposit', amountUsdc: 10000 },
-      { id: 'm2', title: 'Services and access', amountUsdc: 15000 },
-    ],
+    milestones: milestonesFor('malindi_comm'),
     documents: [{ title: 'Pending developer upload', kind: 'Survey' }],
   },
   watamu: {
@@ -106,13 +108,9 @@ export const PROPERTY_DATA: Record<string, Property> = {
     pricePerFraction: 10,
     address: addresses.OnChainDeedLog_WatamuHeights,
     minUsdc: 10,
-    escrow: addresses.AgenticMilestoneEscrow,
+    escrow: escrowFor('watamu'),
     image: 'linear-gradient(135deg, #7c3aed 0%, #1e3a8a 100%)',
-    milestones: [
-      { id: 'm1', title: 'Foundation slab', amountUsdc: 18000 },
-      { id: 'm2', title: 'Structure and envelope', amountUsdc: 32000 },
-      { id: 'm3', title: 'Interior and common areas', amountUsdc: 25000 },
-    ],
+    milestones: milestonesFor('watamu'),
     documents: [{ title: 'Pending developer upload', kind: 'Construction progress' }],
   },
 };

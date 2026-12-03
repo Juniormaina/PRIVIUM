@@ -21,13 +21,13 @@ interface ChatMessage {
 const WELCOME_MESSAGE: ChatMessage = {
   role: 'assistant',
   content:
-    "Welcome. I'm the **BlockAcre escrow assistant** on **Avalanche Fuji C-Chain** (chain ID 43113).\n\nI can help you understand:\n\n• **Milestone escrow** — what is deposited, released, and still locked\n• **Auditor checklist** — progress reports and inspector notes the agent reviews\n• **Releases** — only the auditor agent signs `releaseMilestone`. This chat cannot move funds.\n\n3% of each on-chain release goes to the escrow owner. Deed shares are Fuji records, not a Kenyan title. There is no APY product.",
+    "Welcome. I'm the **BlockAcre escrow assistant** on **Avalanche Fuji C-Chain** (chain ID 43113).\n\nI can help you understand:\n\n• **Milestone escrow** — what is deposited, released, and still locked\n• **Auditor checklist** — progress reports and inspector notes the agent reviews\n• **Releases** — the auditor agent approves a milestone, a human guardian can veto during the window, then it releases. This chat cannot move funds.\n\n3% of each release is the platform fee; 97% goes to the developer. Deed shares are Fuji records, not a Kenyan title. There is no APY product.",
 };
 
 const SUGGESTIONS = [
   'How does milestone escrow work on Fuji?',
   'What does the auditor check before a release?',
-  'Explain the 3% fee on releaseMilestone',
+  'How does the guardian veto window work?',
   'What is locked vs released for Malindi Cove?',
 ];
 
