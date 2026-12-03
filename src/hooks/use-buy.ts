@@ -1,8 +1,10 @@
+import { KES_PER_USD, REQUIRE_KYC } from '../lib/quote';
+import { supabase } from '../lib/supabase';
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '../providers/auth-provider';
 import { useWallet } from '../providers/wallet-provider';
-import { mintDeed, mintUsdc } from '../lib/avalanche';
+import { mintAuthMessage, mintDeed, mintUsdc } from '../lib/avalanche';
 import { approveToken, depositToEscrow } from '../lib/wallet-tx';
 import { recordDeedPurchase } from '../lib/holdings';
 import { isFakeTxHash, FUJI } from '../lib/fuji';
@@ -20,7 +22,7 @@ export interface BuyHashes {
 
 export function useBuy(live: boolean, usdcBalance: string, minted: number | null) {
   const { session, user } = useAuth();
-  const { address, isFuji, connect } = useWallet();
+  const { address, isFuji, connect, getSigner } = useWallet();
   const [step, setStep] = useState<BuyStep>('idle');
   const [phase, setPhase] = useState('');
   const [error, setError] = useState('');
@@ -67,6 +69,21 @@ export function useBuy(live: boolean, usdcBalance: string, minted: number | null
       setHashes({});
 
       try {
+        const userId = user?.id || session.user.id;
+        if (REQUIRE_KYC) {
+          const { data: kyc } = await supabase
+            .from('investor_verifications')
+            .select('status')
+            .eq('user_id', userId)
+            .maybeSingle();
+          if (kyc?.status !== 'verified') throw new Error('Verify your identity before buying.');
+        }
+
+        // Bind this wallet to your account first, so nothing is deposited if you decline.
+        setPhase('Authorize this wallet for your account — sign in your wallet');
+        const walletMessage = mintAuthMessage(userId, address, property.address, new Date().toISOString());
+        const walletSignature = await (await getSigner()).signMessage(walletMessage);
+
         const usdcBal = parseFloat(usdcBalance || '0');
         if (usdcBal < amount) {
           setPhase('Minting testnet mUSDC to your wallet…');
@@ -84,7 +101,14 @@ export function useBuy(live: boolean, usdcBalance: string, minted: number | null
         setHashes((h) => ({ ...h, deposit: depositHash }));
 
         setPhase('Minting deed shares to your wallet…');
-        const mint = await mintDeed(session.access_token, property.address, address, amountStr);
+        const mint = await mintDeed(session.access_token, {
+          deedAddress: property.address,
+          to: address,
+          amount: amountStr,
+          depositTxHash: depositHash,
+          walletMessage,
+          walletSignature,
+        });
         if (isFakeTxHash(mint.txHash)) throw new Error('Mint did not return a Fuji hash.');
         setHashes((h) => ({ ...h, mint: mint.txHash }));
 
@@ -94,7 +118,7 @@ export function useBuy(live: boolean, usdcBalance: string, minted: number | null
           symbol: property.symbol,
           deed_address: property.address,
           wallet_address: address,
-          kes_amount: Math.round(amount * 130),
+          kes_amount: Math.round(amount * KES_PER_USD),
           shares: amountStr,
           tx_hash: mint.txHash,
         });
@@ -110,7 +134,7 @@ export function useBuy(live: boolean, usdcBalance: string, minted: number | null
         return false;
       }
     },
-    [address, connect, isFuji, live, minted, session, usdcBalance, user?.id],
+    [address, connect, getSigner, isFuji, live, minted, session, usdcBalance, user?.id],
   );
 
   return { execute, step, phase, error, hashes, reset, address, isFuji };

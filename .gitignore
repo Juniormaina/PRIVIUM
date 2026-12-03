@@ -24,3 +24,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Hardhat (contract tests)
+cache
+artifacts
+__pycache__

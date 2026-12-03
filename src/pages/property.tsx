@@ -9,11 +9,11 @@ import { getProperty, remainingShares } from '../lib/properties';
 import {
   FUJI,
   addressExplorerUrl,
-  shortAddress,
 } from '../lib/fuji';
 import { listDeedPurchases, type DeedPurchase } from '../lib/holdings';
 import { useAuth } from '../providers/auth-provider';
-import { readDeedSupply, readEscrow, useFujiLive } from '../hooks/use-fuji';
+import { readDeedSupply, readEscrow, useFujiLive, type EscrowSnapshot } from '../hooks/use-fuji';
+import { MilestoneTimeline } from '../components/milestone-timeline';
 import { readDeedBalances } from '../hooks/use-fuji';
 import { useWallet } from '../providers/wallet-provider';
 import { ArrowLeft, Bot, ExternalLink, FileText, Wallet } from 'lucide-react';
@@ -26,8 +26,7 @@ export default function PropertyDetailPage() {
   const { address } = useWallet();
   const { live } = useFujiLive(property?.escrow ?? '');
   const [minted, setMinted] = useState<number | null>(null);
-  const [escrowDeposited, setEscrowDeposited] = useState<string | null>(null);
-  const [escrowReleased, setEscrowReleased] = useState<string | null>(null);
+  const [escrow, setEscrow] = useState<EscrowSnapshot | null>(null);
   const [purchases, setPurchases] = useState<DeedPurchase[]>([]);
   const [usdcBal, setUsdcBal] = useState('0.00');
   const [tick, setTick] = useState(0);
@@ -36,11 +35,7 @@ export default function PropertyDetailPage() {
     if (!property) return;
     void (async () => {
       setMinted(await readDeedSupply(property.address));
-      const snap = await readEscrow(property.escrow);
-      if (snap) {
-        setEscrowDeposited(snap.deposited);
-        setEscrowReleased(snap.released);
-      }
+      setEscrow(await readEscrow(property.escrow));
     })();
   }, [property, tick]);
 
@@ -78,13 +73,6 @@ export default function PropertyDetailPage() {
   }
 
   const left = remainingShares(property, minted);
-  const releasedUsd = parseFloat(escrowReleased || '0');
-  let unlocked = 0;
-  let running = 0;
-  for (const m of property.milestones) {
-    running += m.amountUsdc;
-    if (releasedUsd + 0.01 >= running) unlocked += 1;
-  }
 
   const escrowQuestion = `What is locked vs released for ${property.name}?`;
 
@@ -185,35 +173,12 @@ export default function PropertyDetailPage() {
             <CardHeader>
               <CardTitle className="text-white">Milestone schedule</CardTitle>
               <CardDescription>
-                Listed amounts. On-chain escrow is a single pool; a release is not tied to these ids yet.
+                Each milestone is its own on-chain record. The auditor agent approves, a human guardian can veto during the
+                window, then anyone can release. 3% of each release is the platform fee.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
-              {property.milestones.map((m, i) => {
-                const done = i < unlocked;
-                return (
-                  <div key={m.id} className="flex items-center justify-between rounded-lg border border-surface-800 px-3 py-2 text-sm">
-                    <div>
-                      <p className="text-surface-200">{m.title}</p>
-                      <p className="text-[10px] text-surface-500">{m.amountUsdc.toLocaleString()} USDC listed</p>
-                    </div>
-                    <Badge className={done ? 'bg-success/20 text-success border-none' : 'bg-surface-800 text-surface-400 border-none'}>
-                      {done ? 'Released (pool)' : i === unlocked ? 'Next' : 'Queued'}
-                    </Badge>
-                  </div>
-                );
-              })}
-              <p className="text-xs text-surface-500">
-                Deposited ${escrowDeposited ?? '—'} · Released ${escrowReleased ?? '—'} · 3% of each release to owner
-              </p>
-              <a
-                href={addressExplorerUrl(property.escrow)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-privium-400 text-xs font-mono"
-              >
-                Escrow {shortAddress(property.escrow)} <ExternalLink className="h-3 w-3" />
-              </a>
+            <CardContent>
+              <MilestoneTimeline milestones={property.milestones} escrowAddress={property.escrow} snapshot={escrow} />
             </CardContent>
           </Card>
         </div>

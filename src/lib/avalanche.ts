@@ -27,7 +27,7 @@ export interface TokenBalanceResult {
   decimals: number;
 }
 
-async function avalancheAction<T>(
+export async function avalancheAction<T>(
   action: string,
   accessToken: string,
   args: Record<string, unknown> = {},
@@ -58,8 +58,20 @@ export function getFujiStatus(accessToken: string) {
   return avalancheAction<AvalancheStatus>('get-status', accessToken);
 }
 
-export function mintDeed(accessToken: string, deedAddress: string, to: string, amount: string) {
-  return avalancheAction<MintDeedResult>('mint-deed', accessToken, { deedAddress, to, amount });
+/** Must match mintAuthMessage() in supabase/functions/avalanche/index.ts. */
+export function mintAuthMessage(userId: string, wallet: string, deed: string, issuedAt: string) {
+  return `BlockAcre mint authorization\nUser: ${userId}\nWallet: ${wallet}\nDeed: ${deed}\nIssued: ${issuedAt}`;
+}
+
+/**
+ * Edge mints only after verifying `depositTxHash` put >= `amount` USDC from `to` into this deed's escrow,
+ * and that `to` signed `walletMessage` for the signed-in user.
+ */
+export function mintDeed(
+  accessToken: string,
+  args: { deedAddress: string; to: string; amount: string; depositTxHash: string; walletMessage: string; walletSignature: string },
+) {
+  return avalancheAction<MintDeedResult>('mint-deed', accessToken, args);
 }
 
 export function mintUsdc(accessToken: string, tokenAddress: string, to: string, amount: string) {

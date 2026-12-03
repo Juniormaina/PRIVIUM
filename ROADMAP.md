@@ -13,7 +13,7 @@ See [STATUS.md](./STATUS.md) for what is true today.
 1. **One identity per screen.** If the sidebar says portfolio, the page is a portfolio.
 2. **Label demo as demo** until the rail is real (M-Pesa, mint, audit, release).
 3. **Do not advertise yield** until there is a distribution mechanism.
-4. **PRIVIUM surfaces stay out of the investor IA** until a developer-org story needs them.
+4. **PRIVIUM surfaces stay out of the investor IA.** They now live under `/developer` for developer organizations only.
 5. **Fuji only until a disclosed mainnet pilot.** Chain ID `43113`. Never mix Mainnet C-Chain (`43114`) into wallet prompts, explorers, or contract addresses.
 
 ---
@@ -68,7 +68,7 @@ Do **not** use Mainnet (`43114` / `0xa86a` / `https://snowtrace.io`). The AI ass
 - [x] Constructor args: escrow `stablecoin` = MockUSDC, `developer` and `agentAddress` from env, not hardcoded placeholders.
 - [x] Verify (or at least link) each contract on [testnet Snowtrace](https://testnet.snowtrace.io).
 - [x] Record deploy tx hashes in a small `deployments/fuji.json` (addresses, block, txs, explorer URLs).
-- [ ] Optional: same deploy path via edge `deploy-*` actions for operators who should not run Python.
+- [x] Optional: same deploy path via edge `deploy-*` actions for operators who should not run Python (now restricted to `OPERATOR_USER_IDS`).
 
 ### 4. Edge function (mint, deposit, balances)
 
@@ -144,11 +144,12 @@ Goal: a real person can hold a fraction and understand what they own.
 
 - [x] Property pages with photos, location, developer, milestone schedule, document list.
 - [x] Portfolio: holdings, entry price, current implied value, escrow exposure, tx history.
-- [ ] Payment: sandbox then real KES rail (M-Pesa STK or licensed partner). Show FX, fees, and min ticket before confirm.
+- [ ] Payment: sandbox then real KES rail (M-Pesa STK or licensed partner). *Quote before confirm is done* (deposit, indicative KES, shares, % of listing, escrow destination, who pays the 3%, min ticket). The KES rail itself is not built.
 - [x] Cap table: `availableFractions` decrements on mint; stop selling when sold out.
-- [ ] Investor KYC / wallet binding before mint.
-- [ ] Escrow milestones are on-chain (id, amount, status), not a single `releaseMilestone(amount)`.
-- [ ] Human override: pause agent, require second signature above a threshold, dispute window.
+- [x] Investor KYC gate before mint: `investor_verifications` (submit = pending, only operators verify), enforced by edge `REQUIRE_KYC=true` and mirrored in the buy panel by `VITE_REQUIRE_KYC`. Mint only goes to the wallet that made the deposit. Real ID checks still need a provider (e.g. Smile ID).
+- [x] Escrow milestones are on-chain (id, amount, status: Pending / Approved / Vetoed / Released), one escrow per property, released in order. Schedule lives in `shared/milestones.json`.
+- [x] Human override: the agent can only *approve*; a guardian can veto during a challenge window (default 24h, max 30 days) and pause; anyone finalizes after the window. Contract tests: `npm run test:contracts`.
+- [ ] Second signature above an amount threshold (guardian co-sign) — not built; the veto window covers it for now.
 - [ ] AI assistant: RAG over *that* property’s docs; can explain status; cannot move funds by itself.
 - [ ] Risk copy: construction, FX, liquidity, legal-wrapper status. Remove APY as a feature card until Phase 3.
 
@@ -164,7 +165,7 @@ Goal: the token is a claim on something a lawyer would recognize, and the busine
 - [ ] Transfer restrictions if required (whitelist, lockup, secondary rules).
 - [ ] Yield product: rental or development waterfall, on-chain or off-chain with attestations. Then restore APY to marketing.
 - [ ] Fee model that matches ops: origination on buy, escrow settlement on release, management as a timed charge — not three cuts stacked on every release unless that is the real policy.
-- [ ] Developer org workspace: reuse PRIVIUM treasury/payroll/approvals so the *developer* pays contractors from released escrow. Investors never see that shell.
+- [x] Developer org workspace (`/developer`): link a property by signing with the escrow's developer wallet, sync verified releases into an "Escrow receipts" treasury account, pay contractors from it in `/developer/payroll`. Investors without an org only see a "For developers" link.
 - [ ] GTM: diaspora associations (US, UK, GCC) with one flagship Kilifi asset and published audit trail.
 
 **Exit:** One live property, legal opinion on the wrapper, first real disbursement of yield or completed milestone to a known developer.
@@ -201,6 +202,6 @@ Goal: the token is a claim on something a lawyer would recognize, and the busine
 4. **Fuji deploy:** funded key → `deploy.py` → real `addresses.json` + `deployments/fuji.json`; verify on testnet Snowtrace.
 5. **Fuji app loop:** edge `mint-deed` / `get-balance` / `deposit-escrow`; Hub reads chain; agent `releaseMilestone` on Fuji.
 6. Persistence: Supabase holdings + property detail page (store Fuji tx hashes).
-7. Payments + KYC spike (design partner, not full rail).
-8. Milestone schedule + human override on the escrow contract.
+7. ~~Payments + KYC spike~~ quote + KYC gate shipped; KES rail still needs a design partner.
+8. ~~Milestone schedule + human override on the escrow contract~~ shipped (escrow v2 + developer workspace).
 9. Legal wrapper + yield (separate workstream from the app).
