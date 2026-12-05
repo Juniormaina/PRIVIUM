@@ -24,7 +24,8 @@ function getInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'dark';
   const stored = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem('privium-theme');
   if (stored === 'light' || stored === 'dark') return stored;
-  return 'dark'; // Default to dark for blockchain/finance aesthetic
+  // No saved choice: follow the device setting (dark if unknown).
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 
 function applyTheme(theme: Theme) {

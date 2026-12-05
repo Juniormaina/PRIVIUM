@@ -142,7 +142,10 @@ Goal: the Hub loop from Phase 0, with mint and escrow release as real Fuji trans
 
 Goal: a real person can hold a fraction and understand what they own.
 
-- [x] Property pages with photos, location, developer, milestone schedule, document list.
+- [x] Property pages with photos (illustrative Unsplash, credited), location, developer, milestone schedule, document list.
+- [x] Warm redesign, light/dark parity, WCAG 2.1 AA (axe-clean), responsive 320–1440 px, full docs in `docs/`.
+- [ ] Real photos of each site from the developer (replace `photo` in `src/lib/properties.ts`).
+- [ ] Baseline migration for the PRIVIUM core schema.
 - [x] Portfolio: holdings, entry price, current implied value, escrow exposure, tx history.
 - [ ] Payment: sandbox then real KES rail (M-Pesa STK or licensed partner). *Quote before confirm is done* (deposit, indicative KES, shares, % of listing, escrow destination, who pays the 3%, min ticket). The KES rail itself is not built.
 - [x] Cap table: `availableFractions` decrements on mint; stop selling when sold out.

@@ -1,94 +1,213 @@
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/fraunces";
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * BlockAcre / PRIVIUM design tokens — "Swahili coast" warm palette.
+ *
+ * Pages are written dark-first (e.g. bg-surface-950 page, text-surface-100 body).
+ * The surface and accent scales are theme-aware: in light mode they flip, so
+ * surface-950 becomes warm cream and surface-100 becomes deep brown. Write new UI
+ * the same way and it works in both themes. Avoid `dark:` variants on these scales.
+ *
+ * Every text pairing below passes WCAG AA (>= 4.5:1) in both themes.
+ * Fixed hues (bg-emerald-500 etc.) do not flip; use success/warning/danger/info.
+ */
 @theme {
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", "Fraunces", ui-serif, Georgia, serif;
 
-  /* BlockAcre Brand — Institutional Blue & Deep Navy Primary */
-  --color-blockacre-50: #f0f7ff;
-  --color-blockacre-100: #e0effe;
-  --color-blockacre-200: #bae0fd;
-  --color-blockacre-300: #7dd0fc;
-  --color-blockacre-400: #38bdf8;
-  --color-blockacre-500: #0ea5e9;
-  --color-blockacre-600: #0284c7;
-  --color-blockacre-700: #0369a1;
-  --color-blockacre-800: #075985;
-  --color-blockacre-900: #0c4a6e;
+  /* Accent — terracotta. 300/400 = text on surfaces, 500 = fills with white text, 600 = hover. */
+  --color-privium-50: #fff7f1;
+  --color-privium-100: #ffeadb;
+  --color-privium-200: #fed3b6;
+  --color-privium-300: #9a3412;
+  --color-privium-400: #a3360a;
+  --color-privium-500: #c2410c;
+  --color-privium-600: #a3360a;
+  --color-privium-700: #7c2d12;
+  --color-privium-800: #5c220d;
+  --color-privium-900: #3f1708;
 
-  /* Alias maps for layout continuity */
-  --color-privium-50: var(--color-blockacre-50);
-  --color-privium-100: var(--color-blockacre-100);
-  --color-privium-200: var(--color-blockacre-200);
-  --color-privium-300: var(--color-blockacre-300);
-  --color-privium-400: var(--color-blockacre-400);
-  --color-privium-500: var(--color-blockacre-500);
-  --color-privium-600: var(--color-blockacre-600);
-  --color-privium-700: var(--color-blockacre-700);
-  --color-privium-800: var(--color-blockacre-800);
-  --color-privium-900: var(--color-blockacre-900);
+  --color-blockacre-50: var(--color-privium-50);
+  --color-blockacre-100: var(--color-privium-100);
+  --color-blockacre-200: var(--color-privium-200);
+  --color-blockacre-300: var(--color-privium-300);
+  --color-blockacre-400: var(--color-privium-400);
+  --color-blockacre-500: var(--color-privium-500);
+  --color-blockacre-600: var(--color-privium-600);
+  --color-blockacre-700: var(--color-privium-700);
+  --color-blockacre-800: var(--color-privium-800);
+  --color-blockacre-900: var(--color-privium-900);
 
-  /* Surface — Slate range (light mode defaults) */
-  --color-surface-50: #f8fafc;
-  --color-surface-100: #f1f5f9;
-  --color-surface-200: #e2e8f0;
-  --color-surface-300: #cbd5e1;
-  --color-surface-400: #94a3b8;
-  --color-surface-500: #64748b;
-  --color-surface-600: #475569;
-  --color-surface-700: #334155;
-  --color-surface-800: #1e293b;
-  --color-surface-900: #0f172a;
-  --color-surface-950: #020617;
+  /* Secondary accent — Indian Ocean teal, for links to chain data and charts. */
+  --color-ocean-400: #0f766e;
+  --color-ocean-500: #0d9488;
 
-  /* Semantic Colors */
-  --color-accent: #f59e0b;
-  --color-accent-light: #fbbf24;
-  --color-success: #10b981;
-  --color-success-light: #34d399;
-  --color-danger: #ef4444;
-  --color-danger-light: #f87171;
-  --color-warning: #f59e0b;
-  --color-warning-light: #fbbf24;
-  --color-info: #3b82f6;
-  --color-info-light: #60a5fa;
+  /* Surface — warm sand (light values; flipped scale, see header). */
+  --color-surface-50: #150f0a;
+  --color-surface-100: #22190f;
+  --color-surface-200: #33281f;
+  --color-surface-300: #43372c;
+  --color-surface-400: #57483b;
+  --color-surface-500: #6e5c4b;
+  --color-surface-600: #a8927b;
+  --color-surface-700: #d9c9b6;
+  --color-surface-800: #ebe0d2;
+  --color-surface-900: #fffdf9;
+  --color-surface-950: #f8f2ea;
 
-  /* Semantic Design Tokens (maps from MASTER.md) */
-  --color-primary: #4f46e5;
+  /* Semantic status colours (text-safe on surfaces) */
+  --color-accent: #b45309;
+  --color-accent-light: #d97706;
+  --color-success: #047857;
+  --color-success-light: #059669;
+  --color-danger: #b91c1c;
+  --color-danger-light: #dc2626;
+  --color-warning: #92400e;
+  --color-warning-light: #b45309;
+  --color-info: #1d4ed8;
+  --color-info-light: #2563eb;
+
+  /* Semantic design tokens */
+  --color-primary: #c2410c;
   --color-on-primary: #ffffff;
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
-  --color-muted: #f1f5f9;
-  --color-border: #e2e8f0;
-  --color-ring: #6366f1;
-  --color-destructive: #ef4444;
-  --color-card: #ffffff;
-  --color-card-foreground: #0f172a;
-  --color-muted-foreground: #64748b;
+  --color-background: #f8f2ea;
+  --color-foreground: #22190f;
+  --color-muted: #f1e8dc;
+  --color-border: #e3d6c5;
+  --color-ring: #c2410c;
+  --color-destructive: #b91c1c;
+  --color-card: #fffdf9;
+  --color-card-foreground: #22190f;
+  --color-muted-foreground: #6e5c4b;
 }
 
 .dark {
-  --color-primary: #818cf8;
+  --color-privium-50: #2b170c;
+  --color-privium-100: #3f1f0e;
+  --color-privium-200: #6b2e10;
+  --color-privium-300: #fdc9a6;
+  --color-privium-400: #f59e6b;
+  --color-privium-500: #c2410c;
+  --color-privium-600: #a3360a;
+  --color-privium-700: #fdba8c;
+  --color-privium-800: #fed3b6;
+  --color-privium-900: #ffeadb;
+
+  --color-ocean-400: #5eead4;
+  --color-ocean-500: #14b8a6;
+
+  --color-surface-50: #fdf9f4;
+  --color-surface-100: #f6efe7;
+  --color-surface-200: #ebe1d5;
+  --color-surface-300: #d9cbbb;
+  --color-surface-400: #bfae9c;
+  --color-surface-500: #a08c79;
+  --color-surface-600: #5c4d40;
+  --color-surface-700: #3e332a;
+  --color-surface-800: #2b231c;
+  --color-surface-900: #1d1712;
+  --color-surface-950: #15100c;
+
+  --color-accent: #fbbf24;
+  --color-accent-light: #fcd34d;
+  --color-success: #6ee7a8;
+  --color-success-light: #86efac;
+  --color-danger: #fca5a5;
+  --color-danger-light: #fecaca;
+  --color-warning: #fcd34d;
+  --color-warning-light: #fde68a;
+  --color-info: #93c5fd;
+  --color-info-light: #bfdbfe;
+
+  --color-primary: #c2410c;
   --color-on-primary: #ffffff;
-  --color-background: #020617;
-  --color-foreground: #f1f5f9;
-  --color-muted: #1e293b;
-  --color-border: #334155;
-  --color-ring: #818cf8;
-  --color-destructive: #f87171;
-  --color-card: #0f172a;
-  --color-card-foreground: #f1f5f9;
-  --color-muted-foreground: #94a3b8;
+  --color-background: #15100c;
+  --color-foreground: #f6efe7;
+  --color-muted: #1d1712;
+  --color-border: #3e332a;
+  --color-ring: #f59e6b;
+  --color-destructive: #fca5a5;
+  --color-card: #1d1712;
+  --color-card-foreground: #f6efe7;
+  --color-muted-foreground: #a08c79;
 }
 
-/* Base Styles */
+/* Base */
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+html.dark {
+  color-scheme: dark;
 }
 
 body {
   @apply bg-background text-foreground antialiased;
   font-family: var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+}
+
+/* Long hashes and addresses never push the layout sideways */
+code,
+.font-mono {
+  overflow-wrap: anywhere;
+}
+
+/* Visible keyboard focus everywhere, never on mouse click */
+:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-privium-500) 30%, transparent);
+}
+
+/* Skip link: hidden until focused */
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--color-privium-500);
+  color: #fff;
+  font-weight: 600;
+  transition: top 0.15s ease;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* Photo cards: warm scrim keeps overlaid text readable on any photo */
+.photo-scrim {
+  background: linear-gradient(to top, rgb(20 12 6 / 0.85) 0%, rgb(20 12 6 / 0.45) 45%, rgb(20 12 6 / 0.05) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

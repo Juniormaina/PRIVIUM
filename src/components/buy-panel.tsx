@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ExternalLink, Loader2 } from 'lucide-react';
-import { Button } from './ui/button';
+import { Button, buttonVariants } from './ui/button';
 import { WalletButton } from './wallet-button';
 import { useBuy } from '../hooks/use-buy';
 import { isSoldOut, remainingShares, type Property } from '../lib/properties';
@@ -49,13 +49,13 @@ export function BuyPanel({
       {buy.step === 'working' ? (
         <div className="py-8 flex flex-col items-center text-center space-y-3">
           <Loader2 className="h-8 w-8 text-privium-400 animate-spin" />
-          <p className="text-sm text-white font-medium">{buy.phase}</p>
+          <p className="text-sm text-surface-100 font-medium">{buy.phase}</p>
           <p className="text-xs text-surface-500">Confirm each wallet popup. Do not close it.</p>
         </div>
       ) : buy.step === 'success' ? (
         <div className="space-y-3 text-center">
           <Check className="h-8 w-8 text-success mx-auto" />
-          <p className="text-sm font-medium text-white">Shares minted to your wallet</p>
+          <p className="text-sm font-medium text-surface-100">Shares minted to your wallet</p>
           {buy.hashes.mint && (
             <a
               href={txExplorerUrl(buy.hashes.mint)}
@@ -67,12 +67,8 @@ export function BuyPanel({
             </a>
           )}
           <div className="flex flex-col sm:flex-row gap-2 justify-center pt-1">
-            <Link to="/treasury">
-              <Button size="sm">Open portfolio</Button>
-            </Link>
-            <Link to={`/ai-assistant?q=${encodeURIComponent(`What is locked vs released for ${property.name}?`)}`}>
-              <Button size="sm" variant="outline">Ask escrow assistant</Button>
-            </Link>
+            <Link to="/treasury" className={buttonVariants({ size: 'sm' })}>Open portfolio</Link>
+            <Link to={`/ai-assistant?q=${encodeURIComponent(`What is locked vs released for ${property.name}?`)}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Ask escrow assistant</Link>
             <Button size="sm" variant="ghost" onClick={() => buy.reset()}>
               Buy more
             </Button>
@@ -111,13 +107,18 @@ export function BuyPanel({
                 </button>
               ))}
             </div>
+            <label htmlFor={`buy-amount-${property.id}`} className="sr-only">
+              Amount in mUSDC
+            </label>
             <input
+              id={`buy-amount-${property.id}`}
               type="number"
+              inputMode="decimal"
               min={property.minUsdc}
               step="0.01"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full bg-surface-800 border border-surface-700 text-white rounded-lg p-2.5 text-sm font-mono outline-none focus:border-privium-500"
+              className="w-full bg-surface-800 border border-surface-700 text-surface-100 rounded-lg p-2.5 text-sm font-mono outline-none focus:border-privium-500"
               required
             />
             <p className="text-[10px] text-surface-500 mt-1">
@@ -153,12 +154,12 @@ export function BuyPanel({
           <Button
             type="submit"
             disabled={!live || soldOut || !buy.address || !buy.isFuji || kycBlocked || !!quoteProblem}
-            className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold"
+            className="w-full bg-privium-500 hover:bg-privium-600 text-white font-semibold"
           >
             {soldOut ? 'Sold out' : 'Sign buy on Fuji'}
           </Button>
           {!live && (
-            <p className="text-[10px] text-center text-amber-500">
+            <p className="text-[10px] text-center text-warning">
               Contracts are not on Fuji yet. Deploy first — this button stays off until then.
             </p>
           )}
@@ -206,14 +207,16 @@ function VerificationStep({ status, note }: { status: string; note: string | nul
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Full legal name"
-            className="flex-1 rounded-lg border border-surface-700 bg-surface-800 p-2 text-xs text-white outline-none focus:border-privium-500"
+            aria-label="Full legal name"
+            autoComplete="name"
+            className="flex-1 rounded-lg border border-surface-700 bg-surface-800 p-2 text-xs text-surface-100 outline-none focus:border-privium-500"
           />
           <input
             value={country}
             onChange={(e) => setCountry(e.target.value.slice(0, 2))}
             placeholder="KE"
             aria-label="Country code"
-            className="w-16 rounded-lg border border-surface-700 bg-surface-800 p-2 text-xs uppercase text-white outline-none focus:border-privium-500"
+            className="w-16 rounded-lg border border-surface-700 bg-surface-800 p-2 text-xs uppercase text-surface-100 outline-none focus:border-privium-500"
           />
           <Button
             type="button"

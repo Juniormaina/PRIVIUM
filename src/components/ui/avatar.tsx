@@ -25,7 +25,7 @@ const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
         ref={ref}
         className={cn(
           'relative inline-flex items-center justify-center rounded-full overflow-hidden',
-          'bg-privium-100 dark:bg-privium-900/40 text-privium-700 dark:text-privium-300',
+          'bg-privium-500/15 text-privium-300',
           'font-medium ring-2 ring-background',
           sizeMap[size],
           className

@@ -31,6 +31,7 @@ import { WalletButton } from '../wallet-button';
 interface HeaderProps {
   onMenuClick: () => void;
   title?: string;
+  menuOpen?: boolean;
 }
 
 const NOTIF_EMOJI: Record<string, string> = {
@@ -43,7 +44,7 @@ const NOTIF_EMOJI: Record<string, string> = {
   system: '🔔',
 };
 
-export function Header({ onMenuClick, title }: HeaderProps) {
+export function Header({ onMenuClick, title, menuOpen = false }: HeaderProps) {
   const { profile, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { currentOrgId } = useOrganization();
@@ -116,20 +117,22 @@ export function Header({ onMenuClick, title }: HeaderProps) {
   }, [markAllAsRead, currentOrgId, profile?.id]);
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-surface-800 bg-surface-950/80 backdrop-blur-md px-4 lg:px-6">
+    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 sm:gap-4 border-b border-surface-800 bg-surface-950/80 backdrop-blur-md px-4 lg:px-6">
       {/* Mobile menu toggle */}
       <button
         onClick={onMenuClick}
         className="rounded-lg p-2 text-surface-400 hover:text-surface-200 hover:bg-surface-800 transition-colors lg:hidden"
         aria-label="Open menu"
+        aria-expanded={menuOpen}
+        aria-haspopup="dialog"
       >
         <Menu className="h-5 w-5" />
       </button>
 
       {/* Page title */}
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         {title && (
-          <h1 className="text-lg font-semibold text-surface-100">{title}</h1>
+          <h1 className="truncate font-sans text-lg font-semibold text-surface-100">{title}</h1>
         )}
       </div>
 
@@ -157,7 +160,7 @@ export function Header({ onMenuClick, title }: HeaderProps) {
           >
             <Bell className="h-5 w-5" />
             {unreadCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-privium-500 px-1 text-[10px] font-bold text-white">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -263,13 +266,15 @@ export function Header({ onMenuClick, title }: HeaderProps) {
           <button
             onClick={() => setUserMenuOpen(!userMenuOpen)}
             className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface-800 transition-colors"
-            aria-label="User menu"
             aria-expanded={userMenuOpen}
           >
-            <Avatar name={profile?.full_name || profile?.email || 'User'} size="sm" />
-            <span className="hidden md:block text-sm font-medium text-surface-200">
+            <span aria-hidden="true">
+              <Avatar name={profile?.full_name || profile?.email || 'User'} size="sm" />
+            </span>
+            <span className="sr-only md:not-sr-only md:text-sm md:font-medium md:text-surface-200">
               {profile?.full_name || profile?.email || 'User'}
             </span>
+            <span className="sr-only">account menu</span>
             <ChevronDown className={cn('h-4 w-4 text-surface-400 transition-transform duration-150', userMenuOpen && 'rotate-180')} />
           </button>
 

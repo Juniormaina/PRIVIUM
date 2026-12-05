@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { AppShell } from '../components/layout/app-shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { Button } from '../components/ui/button';
+import { Button, buttonVariants } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Badge } from '../components/ui/badge';
 import { Avatar } from '../components/ui/avatar';
@@ -308,9 +308,7 @@ export default function SettingsPage() {
                       <a href={FUJI.explorerUrl} target="_blank" rel="noreferrer">
                         <Button variant="outline" size="sm">Snowtrace</Button>
                       </a>
-                      <Link to="/dashboard">
-                        <Button variant="outline" size="sm">Listings</Button>
-                      </Link>
+                      <Link to="/dashboard" className={buttonVariants({ variant: 'outline', size: 'sm' })}>Listings</Link>
                     </div>
                   </CardContent>
                 </Card>

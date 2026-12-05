@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { AppShell } from '../components/layout/app-shell';
 import { WalletButton } from '../components/wallet-button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { Button } from '../components/ui/button';
+import { Button, buttonVariants } from '../components/ui/button';
 import { useWallet } from '../providers/wallet-provider';
 import { useAuth } from '../providers/auth-provider';
 import { PROPERTIES_LIST } from '../lib/properties';
@@ -104,7 +104,7 @@ export default function TreasuryPage() {
       <div className="space-y-8 p-6 pb-12">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <div>
-            <h1 className="text-3xl font-bold text-white">Portfolio</h1>
+            <h1 className="text-3xl font-bold text-surface-100">Portfolio</h1>
             <p className="text-sm text-surface-400">Deed balances from your Fuji wallet — not simulated treasury accounts.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -114,9 +114,7 @@ export default function TreasuryPage() {
                 Refresh
               </Button>
             )}
-            <Link to="/dashboard">
-              <Button variant="outline" size="sm" className="border-surface-700">Browse listings</Button>
-            </Link>
+            <Link to="/dashboard" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'border-surface-700' })}>Browse listings</Link>
             <WalletButton />
           </div>
         </div>
@@ -128,9 +126,7 @@ export default function TreasuryPage() {
               <p className="text-surface-300">Connect a wallet to read on-chain holdings.</p>
               <div className="flex gap-2">
                 <Button onClick={() => void connect()}>Connect wallet</Button>
-                <Link to="/dashboard">
-                  <Button variant="outline">Browse listings</Button>
-                </Link>
+                <Link to="/dashboard" className={buttonVariants({ variant: 'outline' })}>Browse listings</Link>
               </div>
         </CardContent>
       </Card>
@@ -140,13 +136,13 @@ export default function TreasuryPage() {
               <Card className="border-surface-800 bg-surface-900/40">
                 <CardContent className="p-4">
                   <p className="text-[10px] uppercase text-surface-500">AVAX</p>
-                  <p className="text-2xl font-semibold text-white">{loading ? '…' : avaxBalance}</p>
+                  <p className="text-2xl font-semibold text-surface-100">{loading ? '…' : avaxBalance}</p>
           </CardContent>
         </Card>
               <Card className="border-surface-800 bg-surface-900/40">
                 <CardContent className="p-4">
                   <p className="text-[10px] uppercase text-surface-500">mUSDC</p>
-                  <p className="text-2xl font-semibold text-white">{loading ? '…' : balances.USDC}</p>
+                  <p className="text-2xl font-semibold text-surface-100">{loading ? '…' : balances.USDC}</p>
           </CardContent>
         </Card>
               <Card className="border-surface-800 bg-surface-900/40">
@@ -156,7 +152,7 @@ export default function TreasuryPage() {
                     <a href={addressExplorerUrl(address)} target="_blank" rel="noreferrer" className="text-sm font-mono text-privium-400">
                       {shortAddress(address)}
                     </a>
-                    <button type="button" onClick={() => void copyAddress()} className="text-surface-500 hover:text-white" aria-label="Copy address">
+                    <button type="button" onClick={() => void copyAddress()} className="text-surface-500 hover:text-surface-100" aria-label="Copy address">
                       <Copy className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -165,7 +161,7 @@ export default function TreasuryPage() {
               <Card className="border-surface-800 bg-surface-900/40">
                 <CardContent className="p-4">
                   <p className="text-[10px] uppercase text-surface-500">Escrow remaining</p>
-                  <p className="text-2xl font-semibold text-white">{escrowLeft ?? '—'}</p>
+                  <p className="text-2xl font-semibold text-surface-100">{escrowLeft ?? '—'}</p>
                   <p className="text-[10px] text-surface-500">mUSDC still locked</p>
           </CardContent>
         </Card>
@@ -173,7 +169,7 @@ export default function TreasuryPage() {
 
             <Card className="border-surface-800 bg-surface-900/40">
               <CardHeader>
-                <CardTitle className="text-white">Deed holdings</CardTitle>
+                <CardTitle className="text-surface-100">Deed holdings</CardTitle>
                 <CardDescription>balanceOf on each OnChainDeedLog</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -189,7 +185,7 @@ export default function TreasuryPage() {
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-surface-800 px-4 py-3"
                   >
                     <div>
-                      <p className="text-sm font-medium text-white">{p.name}</p>
+                      <p className="text-sm font-medium text-surface-100">{p.name}</p>
                       <p className="text-xs text-surface-500 font-mono">{p.symbol}</p>
                       {shares > 0 && (
                         <p className="text-[10px] text-surface-500 mt-0.5">
@@ -199,12 +195,8 @@ export default function TreasuryPage() {
                     </div>
                     <div className="flex items-center gap-3">
                       <p className="text-lg font-semibold text-privium-400">{balances[p.symbol] || '0.00'}</p>
-                      <Link to={`/properties/${p.id}`}>
-                        <Button size="sm" variant="outline" className="border-surface-700">Details</Button>
-                      </Link>
-                      <Link to={`/properties/${p.id}#buy`}>
-                        <Button size="sm">Buy more</Button>
-                      </Link>
+                      <Link to={`/properties/${p.id}`} className={buttonVariants({ variant: 'outline', size: 'sm', className: 'border-surface-700' })}>Details</Link>
+                      <Link to={`/properties/${p.id}#buy`} className={buttonVariants({ size: 'sm' })}>Buy more</Link>
                     </div>
                   </div>
                   );
@@ -221,7 +213,7 @@ export default function TreasuryPage() {
 
             <Card className="border-surface-800 bg-surface-900/40">
               <CardHeader>
-                <CardTitle className="text-white flex items-center gap-2">
+                <CardTitle className="text-surface-100 flex items-center gap-2">
                   <ArrowUpRight className="h-4 w-4" /> Transfer deeds
                 </CardTitle>
                 <CardDescription>You sign an ERC-20 transfer on Fuji.</CardDescription>
@@ -231,7 +223,7 @@ export default function TreasuryPage() {
                   <select
                     value={fromSymbol}
                     onChange={(e) => setFromSymbol(e.target.value)}
-                    className="bg-surface-800 border border-surface-700 text-white rounded-lg p-2.5 text-sm"
+                    className="bg-surface-800 border border-surface-700 text-surface-100 rounded-lg p-2.5 text-sm"
                   >
                     {PROPERTIES_LIST.map((p) => (
                       <option key={p.id} value={p.symbol}>{p.symbol} (bal {balances[p.symbol] || '0.00'})</option>
@@ -241,13 +233,13 @@ export default function TreasuryPage() {
                     value={sendAmount}
                     onChange={(e) => setSendAmount(e.target.value)}
                     placeholder="Shares"
-                    className="bg-surface-800 border border-surface-700 text-white rounded-lg p-2.5 text-sm font-mono"
+                    className="bg-surface-800 border border-surface-700 text-surface-100 rounded-lg p-2.5 text-sm font-mono"
                   />
                   <input
                     value={toAddress}
                     onChange={(e) => setToAddress(e.target.value)}
                     placeholder="0x recipient"
-                    className="sm:col-span-2 bg-surface-800 border border-surface-700 text-white rounded-lg p-2.5 text-sm font-mono"
+                    className="sm:col-span-2 bg-surface-800 border border-surface-700 text-surface-100 rounded-lg p-2.5 text-sm font-mono"
                   />
                   <Button type="submit" disabled={sending || !isFuji} className="sm:col-span-2">
                     {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign transfer'}
@@ -258,7 +250,7 @@ export default function TreasuryPage() {
 
             <Card className="border-surface-800 bg-surface-900/40">
               <CardHeader>
-                <CardTitle className="text-white">Recorded buys</CardTitle>
+                <CardTitle className="text-surface-100">Recorded buys</CardTitle>
                 <CardDescription>Fuji mint hashes stored for this account</CardDescription>
               </CardHeader>
               <CardContent>

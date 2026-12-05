@@ -219,7 +219,7 @@ export default function OrganizationPage() {
                                       });
                                     }
                                   }}
-                                  className="rounded-lg p-1.5 text-surface-600 opacity-0 group-hover:opacity-100 hover:text-danger hover:bg-danger/10 transition-all"
+                                  className="rounded-lg p-1.5 text-surface-600 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-danger hover:bg-danger/10 transition-all"
                                   aria-label={`Remove ${name}`}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />

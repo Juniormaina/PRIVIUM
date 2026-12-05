@@ -120,10 +120,10 @@ function getMonthsArray(months: number): { start: string; label: string }[] {
 }
 
 const ACCOUNT_TYPE_COLORS: Record<string, string> = {
-  operating: '#6366f1',
-  reserve: '#f59e0b',
-  payroll: '#10b981',
-  treasury: '#3b82f6',
+  operating: '#c2410c',
+  reserve: '#d97706',
+  payroll: '#0d9488',
+  treasury: '#9f1239',
 };
 
 // ──────────────── Hooks ────────────────
@@ -323,7 +323,7 @@ export function useDashboardData(orgId: string | undefined, days: number = 30) {
       const accountDistribution: AccountDistributionItem[] = accounts.map((a) => ({
         name: a.name,
         value: Number(a.balance),
-        color: ACCOUNT_TYPE_COLORS[a.type] || '#64748b',
+        color: ACCOUNT_TYPE_COLORS[a.type] || '#8a7766',
         type: a.type,
       }));
 
@@ -465,7 +465,7 @@ export function useAccountDistribution(orgId: string | undefined) {
       return (accounts || []).map((a) => ({
         name: a.name,
         value: Number(a.balance),
-        color: ACCOUNT_TYPE_COLORS[a.type] || '#64748b',
+        color: ACCOUNT_TYPE_COLORS[a.type] || '#8a7766',
         type: a.type,
       })) as AccountDistributionItem[];
     },

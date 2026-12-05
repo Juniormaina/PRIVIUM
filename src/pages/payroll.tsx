@@ -573,7 +573,7 @@ function CreateCycleDialog({
             <label className="text-sm font-medium text-foreground">Select Employees</label>
             <button
               onClick={toggleAll}
-              className="text-xs text-privium-500 hover:text-privium-400 transition-colors cursor-pointer"
+              className="text-xs text-privium-400 hover:text-privium-300 transition-colors cursor-pointer"
             >
               {selectedEmployees.size === activeEmployees.length ? 'Deselect All' : 'Select All'}
             </button>
@@ -801,7 +801,7 @@ function CycleDetailPanel({
               className="flex items-center justify-between rounded-lg border border-border bg-card p-4"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-privium-500/10 text-sm font-semibold text-privium-500">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-privium-500/10 text-sm font-semibold text-privium-400">
                   {item.employee?.name?.charAt(0) || '?'}
                 </div>
                 <div>
@@ -1030,7 +1030,7 @@ export default function PayrollPage() {
                             </p>
                             <button
                               onClick={() => setSelectedCycleId(dashboard.current_cycle!.id)}
-                              className="text-xs text-privium-500 hover:text-privium-400 transition-colors cursor-pointer"
+                              className="text-xs text-privium-400 hover:text-privium-300 transition-colors cursor-pointer"
                             >
                               View details →
                             </button>
@@ -1160,7 +1160,7 @@ export default function PayrollPage() {
                       <tr key={emp.id} className="border-b border-border hover:bg-muted/30 transition-colors">
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-privium-500/10 text-sm font-semibold text-privium-500">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-privium-500/10 text-sm font-semibold text-privium-400">
                               {emp.name.charAt(0)}
                             </div>
                             <div>
@@ -1360,7 +1360,7 @@ export default function PayrollPage() {
             <div>
               <button
                 onClick={() => setSelectedCycleId(null)}
-                className="flex items-center gap-1 text-sm text-privium-500 hover:text-privium-400 transition-colors mb-4 cursor-pointer"
+                className="flex items-center gap-1 text-sm text-privium-400 hover:text-privium-300 transition-colors mb-4 cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Back to History

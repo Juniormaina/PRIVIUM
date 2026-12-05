@@ -1,6 +1,7 @@
+import { PropertyPhoto } from '../components/property-photo';
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button } from '../components/ui/button';
+import { buttonVariants } from '../components/ui/button';
 import {
   ArrowRight,
   Shield,
@@ -32,105 +33,112 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-surface-950 text-surface-100 font-sans">
+      <a href="#main" className="skip-link">Skip to content</a>
       {/* Navigation */}
       <header className="fixed top-0 left-0 right-0 z-50 border-b border-surface-800/50 bg-surface-950/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <Building2 className="h-8 w-8 text-blockacre-500" />
+          <a href="/" className="flex items-center gap-3 rounded-lg">
+            <Building2 className="h-8 w-8 text-privium-500" aria-hidden="true" />
             <div className="flex flex-col">
               <span className="text-sm font-semibold tracking-wide text-surface-100">BlockAcre</span>
-              <span className="text-[10px] text-surface-500">Fractional Real Estate</span>
+              <span className="hidden text-[10px] text-surface-500 sm:block">Fractional Real Estate</span>
             </div>
-          </div>
-          <nav className="hidden items-center gap-8 md:flex">
-            <button onClick={() => scrollTo('features')} className="text-sm text-surface-400 hover:text-surface-100 transition-colors cursor-pointer">Features</button>
-            <button onClick={() => scrollTo('escrow')} className="text-sm text-surface-400 hover:text-surface-100 transition-colors cursor-pointer">Agentic Escrow</button>
-            <button onClick={() => scrollTo('properties')} className="text-sm text-surface-400 hover:text-surface-100 transition-colors cursor-pointer">Coastal Properties</button>
+          </a>
+          <nav aria-label="Sections" className="hidden items-center gap-8 md:flex">
+            <a href="#features" className="text-sm text-surface-400 hover:text-surface-100 transition-colors">Features</a>
+            <a href="#escrow" className="text-sm text-surface-400 hover:text-surface-100 transition-colors">Agentic Escrow</a>
+            <a href="#properties" className="text-sm text-surface-400 hover:text-surface-100 transition-colors">Coastal Properties</a>
           </nav>
           <div className="flex items-center gap-3">
             <Link
               to="/login"
-              className="text-sm font-medium text-surface-300 hover:text-surface-100 transition-colors px-3 py-2"
+              className="text-sm font-medium text-surface-300 hover:text-surface-100 transition-colors px-3 py-2 whitespace-nowrap shrink-0"
             >
-              Email sign in
+              <span className="sm:hidden">Sign in</span>
+              <span className="hidden sm:inline">Email sign in</span>
             </Link>
             <WalletSignInButton label="Connect wallet" size="sm" />
           </div>
         </div>
       </header>
 
+      <main id="main" tabIndex={-1} className="outline-none">
       {/* Hero Section */}
-      <section className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 pt-16">
-        {/* Background glow */}
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute left-1/2 top-1/3 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blockacre-500/10 blur-[120px]" />
-          <div className="absolute right-0 top-0 h-[400px] w-[400px] rounded-full bg-blockacre-400/5 blur-[100px]" />
-          <div className="absolute bottom-0 left-0 h-[300px] w-[300px] rounded-full bg-emerald-500/5 blur-[80px]" />
+      <section aria-labelledby="hero-title" className="relative overflow-hidden px-4 pb-16 pt-28 sm:pt-32 lg:pb-24">
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <div className="absolute -left-32 top-10 h-[420px] w-[420px] rounded-full bg-privium-500/15 blur-[110px]" />
+          <div className="absolute -right-24 bottom-0 h-[360px] w-[360px] rounded-full bg-accent/15 blur-[110px]" />
         </div>
 
-        {/* Grid overlay */}
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.02]"
-          style={{
-            backgroundImage: `
-              linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px)
-            `,
-            backgroundSize: '60px 60px',
-          }}
-        />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
+          <div className="text-center lg:text-left">
+            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-privium-500/25 bg-privium-500/10 px-4 py-1.5 text-xs font-medium text-privium-400">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Fractional Kilifi property on Avalanche Fuji (testnet)
+            </p>
 
-        <div className="relative z-10 mx-auto max-w-5xl text-center px-4">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blockacre-500/20 bg-blockacre-500/10 px-4 py-1.5 text-xs font-medium text-blockacre-400 mb-6">
-            <Sparkles className="h-3.5 w-3.5 text-blockacre-400" />
-            Fractional Kilifi property on Avalanche Fuji (testnet)
+            <h1 id="hero-title" className="text-4xl font-semibold leading-[1.08] tracking-tight text-surface-100 sm:text-5xl lg:text-6xl">
+              Own a share of the
+              <span className="block bg-gradient-to-r from-privium-400 via-accent to-privium-300 bg-clip-text text-transparent">
+                Swahili coast
+              </span>
+            </h1>
+
+            <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-surface-400 sm:text-lg lg:mx-0">
+              Buy land and houses in Malindi and Watamu from about KES 1,000 (min 10 mUSDC on Fuji). Deed shares mint to your wallet.
+              Construction money stays in escrow until an auditor verifies each milestone and a human guardian lets it through.
+            </p>
+
+            <div className="mt-10 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center lg:justify-start">
+              <WalletSignInButton
+                variant="default"
+                label="Connect Core or MetaMask"
+                className="h-12 px-8 text-base bg-privium-500 hover:bg-privium-600 text-white font-semibold shadow-lg shadow-privium-500/20"
+              />
+              <button
+                type="button"
+                onClick={() => scrollTo('properties')}
+                className="inline-flex h-12 items-center justify-center rounded-lg border border-surface-700 px-8 text-base text-surface-200 transition-colors hover:bg-surface-800"
+              >
+                Browse listings
+              </button>
+            </div>
+
+            <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-surface-800 pt-8 text-sm text-surface-400 sm:flex sm:flex-wrap sm:justify-center lg:justify-start">
+              {[
+                { icon: Shield, label: 'On-chain deed shares' },
+                { icon: Bot, label: 'AI auditor + human guardian' },
+                { icon: Zap, label: 'Sub-second settlement' },
+                { icon: Wallet, label: 'Core or MetaMask' },
+              ].map(({ icon: Icon, label }) => (
+                <li key={label} className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 shrink-0 text-privium-400" aria-hidden="true" />
+                  {label}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl leading-tight text-white">
-            Fractionalize Land & Houses
-            <br />
-            <span className="bg-gradient-to-r from-blockacre-400 via-blue-400 to-emerald-400 bg-clip-text text-transparent">
-              In Malindi & Watamu
-            </span>
-          </h1>
-
-          <p className="mx-auto mt-6 max-w-2xl text-base sm:text-lg text-surface-400 leading-relaxed">
-            Buy from about KES 1,000 (min 10 mUSDC on Fuji). Deed shares mint to your wallet.
-            Construction funds stay in escrow until an auditor verifies a milestone — then the agent signs the release.
-          </p>
-
-          <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-            <WalletSignInButton
-              variant="default"
-              label="Connect Core or MetaMask"
-              className="h-12 px-8 text-base bg-blockacre-500 hover:bg-blockacre-600 text-white font-semibold shadow-lg shadow-blockacre-500/10"
+          {/* Photo collage */}
+          <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
+            <PropertyPhoto
+              property={PROPERTIES_LIST[1]}
+              priority
+              showCredit
+              sizes="(min-width: 1024px) 45vw, 100vw"
+              className="h-72 rounded-3xl shadow-2xl shadow-privium-900/20 ring-1 ring-surface-800 sm:h-96 lg:h-[30rem]"
             />
-            <button
-              type="button"
-              onClick={() => scrollTo('properties')}
-              className="inline-flex h-12 items-center px-8 text-base rounded-lg border border-surface-700 text-surface-300 hover:bg-surface-800"
-            >
-              Browse listings
-            </button>
-          </div>
-
-          <div className="mt-12 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs text-surface-500 border-t border-surface-800/60 pt-8 max-w-3xl mx-auto">
-            <span className="flex items-center gap-2">
-              <Shield className="h-4 w-4 text-blockacre-400" />
-              On-chain deed shares
-            </span>
-            <span className="flex items-center gap-2">
-              <Zap className="h-4 w-4 text-blockacre-400" />
-              Sub-second Settlement
-            </span>
-            <span className="flex items-center gap-2">
-              <Bot className="h-4 w-4 text-blockacre-400" />
-              AI Agent Auditor
-            </span>
-            <span className="flex items-center gap-2">
-              <Wallet className="h-4 w-4 text-blockacre-400" />
-              Core Wallet on Fuji
-            </span>
+            <PropertyPhoto
+              property={PROPERTIES_LIST[3]}
+              sizes="240px"
+              className="absolute -bottom-8 -left-6 hidden h-40 w-56 rounded-2xl border-4 border-surface-950 shadow-xl sm:block"
+            />
+            <div className="absolute -right-2 -top-4 rounded-2xl border border-surface-800 bg-surface-900/95 px-4 py-3 shadow-xl backdrop-blur sm:-right-6">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-surface-500">Per verified milestone</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold text-surface-100">
+                97% <span className="text-sm font-normal text-surface-400">to the builder</span>
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -139,7 +147,7 @@ export default function LandingPage() {
       <section id="features" className="relative px-4 py-24 border-t border-surface-800/40 bg-surface-950/50">
         <div className="mx-auto max-w-7xl px-4">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold sm:text-4xl text-white">
+            <h2 className="text-3xl font-semibold sm:text-4xl text-surface-100">
               Revolutionizing Real Estate Governance
             </h2>
             <p className="mt-4 text-base text-surface-400">
@@ -201,7 +209,7 @@ export default function LandingPage() {
           <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-blockacre-400">Agentic Escrow</p>
-              <h2 className="mt-3 text-3xl font-bold sm:text-4xl text-white">
+              <h2 className="mt-3 text-3xl font-semibold sm:text-4xl text-surface-100">
                 Construction funds move only after a verified milestone
               </h2>
               <p className="mt-4 text-base text-surface-400 leading-relaxed">
@@ -236,7 +244,7 @@ export default function LandingPage() {
       <section id="properties" className="relative px-4 py-24 border-t border-surface-800/40 bg-surface-950/50">
         <div className="mx-auto max-w-7xl px-4">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold sm:text-4xl text-white">Coastal listings</h2>
+            <h2 className="text-3xl font-semibold sm:text-4xl text-surface-100">Coastal listings</h2>
             <p className="mt-4 text-base text-surface-400">
               Four Kilifi properties, each with its own deed contract. Buys settle on Fuji testnet, not Kenyan title registries.
             </p>
@@ -246,15 +254,14 @@ export default function LandingPage() {
               <Link
                 key={prop.id}
                 to={`/properties/${prop.id}`}
-                className="overflow-hidden rounded-xl border border-surface-800 bg-surface-900/30 hover:border-blockacre-500/40 block"
+                className="overflow-hidden rounded-xl border border-surface-800 bg-surface-900/30 hover:border-privium-500/40 hover:shadow-lg block transition-shadow focus-visible:outline-2"
               >
-                <div className="h-24 relative" style={{ background: prop.image }}>
-                  <div className="absolute inset-0 bg-gradient-to-t from-surface-950/80 to-transparent" />
+                <PropertyPhoto property={prop} sizes="(min-width: 640px) 45vw, 100vw" className="h-44 sm:h-48">
                   <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
-                    <span className="text-xs font-medium text-white/80">{prop.symbol}</span>
-                    <span className="text-xs text-white/70">from {prop.minUsdc} mUSDC</span>
+                    <span className="text-xs font-medium text-white">{prop.symbol}</span>
+                    <span className="text-xs text-white/90">from {prop.minUsdc} mUSDC</span>
                   </div>
-                </div>
+                </PropertyPhoto>
                 <div className="p-5">
                   <h3 className="text-lg font-semibold text-surface-100">{prop.name}</h3>
                   <p className="mt-1 text-sm text-surface-400">{prop.location}</p>
@@ -264,16 +271,25 @@ export default function LandingPage() {
               </Link>
             ))}
           </div>
+          <p className="mt-6 text-center text-xs text-surface-500">
+            Photos are illustrative views of the Kilifi coast from Unsplash, not the listed sites.
+          </p>
           <div className="mt-10 text-center">
-            <Link to="/login">
-              <Button className="bg-blockacre-500 hover:bg-blockacre-600 text-white font-semibold">
-                Sign in to buy
-                <ArrowRight className="ml-1.5 h-4 w-4" />
-              </Button>
+            <Link to="/login" className={buttonVariants({ className: 'font-semibold' })}>
+              Sign in to buy
+              <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
       </section>
+      </main>
+
+      <footer className="border-t border-surface-800 px-4 py-10">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-xs text-surface-500 sm:flex-row">
+          <p>BlockAcre · investor app · PRIVIUM · developer workspace</p>
+          <p>Avalanche Fuji testnet. Not an offer of securities or a Kenyan land title.</p>
+        </div>
+      </footer>
     </div>
   );
 }

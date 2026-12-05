@@ -260,7 +260,8 @@ export function addressExplorerUrl(address: string) {
 }
 
 export function getFujiRpcProvider() {
-  return new JsonRpcProvider(FUJI.rpcUrl, FUJI.chainId);
+  // VITE_FUJI_RPC_URL: optional read-only override, e.g. a local `npm run chain` node (chain 43113).
+  return new JsonRpcProvider(import.meta.env.VITE_FUJI_RPC_URL || FUJI.rpcUrl, FUJI.chainId);
 }
 
 export function isFakeTxHash(hash?: string | null): boolean {

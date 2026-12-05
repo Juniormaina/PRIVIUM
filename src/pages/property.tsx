@@ -1,9 +1,9 @@
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import { PropertyPhoto } from '../components/property-photo';
 import { AppShell } from '../components/layout/app-shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { Badge } from '../components/ui/badge';
-import { Button } from '../components/ui/button';
+import { Button, buttonVariants } from '../components/ui/button';
 import { BuyPanel } from '../components/buy-panel';
 import { getProperty, remainingShares } from '../lib/properties';
 import {
@@ -78,27 +78,30 @@ export default function PropertyDetailPage() {
 
   return (
     <AppShell>
-      <div className="space-y-8 p-6 pb-12 max-w-4xl">
-        <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm text-surface-400 hover:text-white">
+      <div className="mx-auto max-w-5xl space-y-8 pb-12">
+        <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm text-surface-400 hover:text-surface-100">
           <ArrowLeft className="h-4 w-4" /> Listings
         </Link>
 
         <div className="rounded-2xl overflow-hidden border border-surface-800">
-          <div className="h-40 flex flex-col justify-end p-6 relative" style={{ background: property.image }}>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-            <div className="relative z-10">
-              <Badge className="bg-white/20 text-white border-none mb-2">{property.symbol}</Badge>
-              <h1 className="text-3xl font-bold text-white">{property.name}</h1>
-              <p className="text-sm text-white/80 mt-1">{property.location}</p>
-              <p className="text-xs text-white/60 mt-1">Developer: {property.developer}</p>
-            </div>
-          </div>
+          <PropertyPhoto
+            property={property}
+            priority
+            showCredit
+            sizes="(min-width: 1024px) 896px, 100vw"
+            className="flex h-56 flex-col justify-end p-5 sm:h-72 sm:p-8"
+          >
+            <span className="mb-2 inline-block w-fit rounded-full bg-black/40 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur-sm">{property.symbol}</span>
+            <h1 className="text-2xl font-semibold text-white sm:text-4xl">{property.name}</h1>
+            <p className="text-sm text-white/90 mt-1">{property.location}</p>
+            <p className="text-xs text-white/80 mt-1">Developer: {property.developer}</p>
+          </PropertyPhoto>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
-            className="bg-emerald-500 hover:bg-emerald-600 text-white"
+            className="bg-privium-500 hover:bg-privium-600 text-white"
             onClick={() => document.getElementById('buy')?.scrollIntoView({ behavior: 'smooth' })}
           >
             Buy shares
@@ -108,12 +111,10 @@ export default function PropertyDetailPage() {
               Deed on Snowtrace <ExternalLink className="h-3.5 w-3.5" />
             </Button>
           </a>
-          <Link to={`/ai-assistant?q=${encodeURIComponent(escrowQuestion)}`}>
-            <Button size="sm" variant="outline" className="border-surface-700">
+          <Link to={`/ai-assistant?q=${encodeURIComponent(escrowQuestion)}`} className={buttonVariants({ variant: 'outline', size: 'sm', className: 'border-surface-700' })}>
               <Bot className="h-3.5 w-3.5" />
               Ask about escrow
-            </Button>
-          </Link>
+            </Link>
         </div>
 
         <div className="rounded-lg border border-surface-800 bg-surface-900/40 px-4 py-2 text-xs text-surface-400">
@@ -125,20 +126,20 @@ export default function PropertyDetailPage() {
           <Card className="border-surface-800 bg-surface-900/40">
             <CardContent className="p-4">
               <p className="text-[10px] uppercase text-surface-500">Valuation</p>
-              <p className="text-lg font-semibold text-white">${property.valuation.toLocaleString()}</p>
+              <p className="text-lg font-semibold text-surface-100">${property.valuation.toLocaleString()}</p>
             </CardContent>
           </Card>
           <Card className="border-surface-800 bg-surface-900/40">
             <CardContent className="p-4">
               <p className="text-[10px] uppercase text-surface-500">Min buy</p>
-              <p className="text-lg font-semibold text-white">{property.minUsdc} mUSDC</p>
+              <p className="text-lg font-semibold text-surface-100">{property.minUsdc} mUSDC</p>
               <p className="text-[10px] text-surface-500">${property.pricePerFraction} per share</p>
             </CardContent>
           </Card>
           <Card className="border-surface-800 bg-surface-900/40">
             <CardContent className="p-4">
               <p className="text-[10px] uppercase text-surface-500">Cap remaining</p>
-              <p className="text-lg font-semibold text-white">
+              <p className="text-lg font-semibold text-surface-100">
                 {left === null ? '—' : left.toLocaleString()} / {property.totalFractions.toLocaleString()}
               </p>
               <p className="text-[10px] text-surface-500">listed cap minus on-chain supply</p>
@@ -155,7 +156,7 @@ export default function PropertyDetailPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="border-surface-800 bg-surface-900/40">
             <CardHeader>
-              <CardTitle className="text-white">Buy this listing</CardTitle>
+              <CardTitle className="text-surface-100">Buy this listing</CardTitle>
               <CardDescription>You sign approve + escrow deposit. The deed mints to this wallet.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -171,7 +172,7 @@ export default function PropertyDetailPage() {
 
           <Card className="border-surface-800 bg-surface-900/40">
             <CardHeader>
-              <CardTitle className="text-white">Milestone schedule</CardTitle>
+              <CardTitle className="text-surface-100">Milestone schedule</CardTitle>
               <CardDescription>
                 Each milestone is its own on-chain record. The auditor agent approves, a human guardian can veto during the
                 window, then anyone can release. 3% of each release is the platform fee.
@@ -185,7 +186,7 @@ export default function PropertyDetailPage() {
 
         <Card className="border-surface-800 bg-surface-900/40">
           <CardHeader>
-            <CardTitle className="text-white flex items-center gap-2">
+            <CardTitle className="text-surface-100 flex items-center gap-2">
               <FileText className="h-4 w-4" /> Documents
             </CardTitle>
             <CardDescription>Developer-supplied. The auditor reads these; this is not independent site verification.</CardDescription>
@@ -215,7 +216,7 @@ export default function PropertyDetailPage() {
 
         <Card className="border-surface-800 bg-surface-900/40">
           <CardHeader>
-            <CardTitle className="text-white flex items-center gap-2">
+            <CardTitle className="text-surface-100 flex items-center gap-2">
               <Wallet className="h-4 w-4" /> Your Fuji buys
             </CardTitle>
             <CardDescription>From Supabase, or local fallback if the table is not applied yet.</CardDescription>
