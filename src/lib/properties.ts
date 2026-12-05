@@ -25,6 +25,15 @@ export interface PropertyDocument {
   href?: string;
 }
 
+/** Representative coastal photo (Unsplash licence). Not a photo of the actual site. */
+export interface PropertyPhoto {
+  /** Unsplash image id, e.g. "photo-1564490292125-2e3c78a0ef44" */
+  unsplashId: string;
+  alt: string;
+  credit: string;
+  creditUrl: string;
+}
+
 export interface Property {
   id: string;
   name: string;
@@ -33,11 +42,14 @@ export interface Property {
   developer: string;
   valuation: number;
   totalFractions: number;
+  /** mUSDC per deed share. Must match the mint: 1 mUSDC deposited = 1 share. */
   pricePerFraction: number;
   address: string;
   minUsdc: number;
   escrow: string;
+  /** Warm gradient shown while the photo loads, or if it fails. */
   image: string;
+  photo: PropertyPhoto;
   milestones: Milestone[];
   documents: PropertyDocument[];
 }
@@ -51,11 +63,17 @@ export const PROPERTY_DATA: Record<string, Property> = {
     developer: 'Malindi Coastal Developers Ltd.',
     valuation: 150000,
     totalFractions: 15000,
-    pricePerFraction: 10,
+    pricePerFraction: 1,
     address: addresses.OnChainDeedLog_MalindiCove,
     minUsdc: 10,
     escrow: escrowFor('malindi'),
-    image: 'linear-gradient(135deg, #0ea5e9 0%, #1e40af 100%)',
+    image: 'linear-gradient(135deg, #c2410c 0%, #7c2d12 100%)',
+    photo: {
+      unsplashId: 'photo-1564490292125-2e3c78a0ef44',
+      alt: 'Palm trees reaching into a bright sky on a Kenyan beach',
+      credit: 'Harshil Gudka',
+      creditUrl: 'https://unsplash.com/photos/77zGnfU_SFU',
+    },
     milestones: milestonesFor('malindi'),
     documents: [
       {
@@ -73,11 +91,17 @@ export const PROPERTY_DATA: Record<string, Property> = {
     developer: 'Watamu Shoreline Partners',
     valuation: 350000,
     totalFractions: 35000,
-    pricePerFraction: 10,
+    pricePerFraction: 1,
     address: addresses.OnChainDeedLog_WatamuVilla,
     minUsdc: 10,
     escrow: escrowFor('watamu_villa'),
-    image: 'linear-gradient(135deg, #059669 0%, #1e3a8a 100%)',
+    image: 'linear-gradient(135deg, #b45309 0%, #78350f 100%)',
+    photo: {
+      unsplashId: 'photo-1673262791211-55f7a4e13118',
+      alt: 'Sandy path leading to a beach lined with thatched-roof houses in Watamu',
+      credit: 'Isaac Mugwe',
+      creditUrl: 'https://unsplash.com/photos/VTZslVMnSP0',
+    },
     milestones: milestonesFor('watamu_villa'),
     documents: [{ title: 'Pending developer upload', kind: 'Construction progress' }],
   },
@@ -89,11 +113,17 @@ export const PROPERTY_DATA: Record<string, Property> = {
     developer: 'Kilifi Plot Holdings',
     valuation: 200000,
     totalFractions: 20000,
-    pricePerFraction: 10,
+    pricePerFraction: 1,
     address: addresses.OnChainDeedLog_MalindiComm,
     minUsdc: 10,
     escrow: escrowFor('malindi_comm'),
-    image: 'linear-gradient(135deg, #b45309 0%, #7c2d12 100%)',
+    image: 'linear-gradient(135deg, #9a3412 0%, #451a03 100%)',
+    photo: {
+      unsplashId: 'photo-1726658352703-c71bb5b9e06c',
+      alt: 'Green coconut palms under a blue sky in Kilifi County',
+      credit: 'Michael Muli',
+      creditUrl: 'https://unsplash.com/photos/wvFkyarKcXQ',
+    },
     milestones: milestonesFor('malindi_comm'),
     documents: [{ title: 'Pending developer upload', kind: 'Survey' }],
   },
@@ -105,11 +135,17 @@ export const PROPERTY_DATA: Record<string, Property> = {
     developer: 'Heights Watamu Ltd.',
     valuation: 250000,
     totalFractions: 25000,
-    pricePerFraction: 10,
+    pricePerFraction: 1,
     address: addresses.OnChainDeedLog_WatamuHeights,
     minUsdc: 10,
     escrow: escrowFor('watamu'),
-    image: 'linear-gradient(135deg, #7c3aed 0%, #1e3a8a 100%)',
+    image: 'linear-gradient(135deg, #be123c 0%, #4c0519 100%)',
+    photo: {
+      unsplashId: 'photo-1758117638619-42ab7021183b',
+      alt: 'Tropical pool seen from a thatched-roof pavilion on the Kenyan coast',
+      credit: 'Dwayne Joe',
+      creditUrl: 'https://unsplash.com/photos/TZLXBhtJeq0',
+    },
     milestones: milestonesFor('watamu'),
     documents: [{ title: 'Pending developer upload', kind: 'Construction progress' }],
   },

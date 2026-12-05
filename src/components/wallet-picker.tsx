@@ -37,7 +37,7 @@ export function WalletPickerDialog({
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-white">{wallet.name}</p>
+              <p className="text-sm font-semibold text-surface-100">{wallet.name}</p>
               <p className="text-xs text-surface-500">
                 {wallet.kind === 'core'
                   ? 'Recommended for Avalanche Fuji'
@@ -47,7 +47,7 @@ export function WalletPickerDialog({
               </p>
             </div>
             {wallet.kind === 'core' && (
-              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">
+              <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success">
                 Core
               </span>
             )}

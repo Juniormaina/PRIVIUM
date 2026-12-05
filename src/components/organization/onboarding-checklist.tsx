@@ -124,8 +124,9 @@ export function OnboardingChecklist() {
                     variant="ghost"
                     size="sm"
                     onClick={() => navigate(item.route!)}
+                    aria-label={`Go to: ${item.title}`}
                   >
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                 )}
               </div>

@@ -209,12 +209,12 @@ function AdminOverview() {
 
   const metricCards = [
     { label: 'Total Organizations', value: metrics?.totalOrganizations ?? 0, icon: Building2, change: '+2 this month', color: 'text-privium-400' },
-    { label: 'Active Organizations', value: metrics?.activeOrganizations ?? 0, icon: CheckCircle2, change: `${Math.round(((metrics?.activeOrganizations ?? 0) / (metrics?.totalOrganizations ?? 1)) * 100)}% rate`, color: 'text-success-light' },
-    { label: 'Total Users', value: metrics?.totalUsers ?? 0, icon: UserCheck, change: `${metrics?.growthRate ?? 0}% growth`, color: 'text-info-light' },
+    { label: 'Active Organizations', value: metrics?.activeOrganizations ?? 0, icon: CheckCircle2, change: `${Math.round(((metrics?.activeOrganizations ?? 0) / (metrics?.totalOrganizations ?? 1)) * 100)}% rate`, color: 'text-success' },
+    { label: 'Total Users', value: metrics?.totalUsers ?? 0, icon: UserCheck, change: `${metrics?.growthRate ?? 0}% growth`, color: 'text-info' },
     { label: 'Total Volume', value: formatCurrency(metrics?.totalVolume ?? 0), icon: DollarSign, change: 'All time', color: 'text-accent' },
     { label: 'Transactions', value: metrics?.totalTransactions ?? 0, icon: ArrowUpRight, change: 'All time', color: 'text-privium-400' },
-    { label: 'Payroll Cycles', value: metrics?.totalPayrollCycles ?? 0, icon: Clock, change: 'All time', color: 'text-warning-light' },
-    { label: 'Pending Approvals', value: metrics?.pendingApprovals ?? 0, icon: AlertCircle, change: 'Needs attention', color: metrics?.pendingApprovals ? 'text-danger' : 'text-success-light' },
+    { label: 'Payroll Cycles', value: metrics?.totalPayrollCycles ?? 0, icon: Clock, change: 'All time', color: 'text-warning' },
+    { label: 'Pending Approvals', value: metrics?.pendingApprovals ?? 0, icon: AlertCircle, change: 'Needs attention', color: metrics?.pendingApprovals ? 'text-danger' : 'text-success' },
     { label: 'Avg. Org Size', value: metrics?.totalUsers ? Math.round(metrics.totalUsers / (metrics.totalOrganizations || 1)) : 0, icon: UsersIcon, change: 'users/org', color: 'text-surface-300' },
   ];
 
@@ -536,9 +536,9 @@ function OrganizationManagement() {
                     title={org.is_active ? 'Suspend organization' : 'Activate organization'}
                   >
                     {org.is_active ? (
-                      <Pause className="h-4 w-4 text-warning-light" />
+                      <Pause className="h-4 w-4 text-warning" />
                     ) : (
-                      <Play className="h-4 w-4 text-success-light" />
+                      <Play className="h-4 w-4 text-success" />
                     )}
                   </Button>
                 </TableCell>
@@ -870,7 +870,7 @@ function getActionColor(action: string): string {
     case 'created':
     case 'completed':
     case 'approved':
-      return 'bg-success/10 text-success-light';
+      return 'bg-success/10 text-success';
     case 'deleted':
     case 'declined':
     case 'cancelled':
@@ -878,7 +878,7 @@ function getActionColor(action: string): string {
       return 'bg-danger/10 text-danger';
     case 'updated':
     case 'submitted':
-      return 'bg-warning/10 text-warning-light';
+      return 'bg-warning/10 text-warning';
     default:
       return 'bg-privium-500/10 text-privium-400';
   }

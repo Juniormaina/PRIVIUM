@@ -1,9 +1,10 @@
+import { PropertyPhoto } from '../components/property-photo';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWallet } from '../providers/wallet-provider';
 import { AppShell } from '../components/layout/app-shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { Button } from '../components/ui/button';
+import { Button, buttonVariants } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import {
   FUJI,
@@ -113,18 +114,18 @@ export default function DashboardPage() {
   return (
     <AppShell>
       <div className="space-y-8 p-6 pb-12">
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <span>
             <strong>{FUJI.name}</strong> — chain {FUJI.chainId}. Buys are wallet-signed (approve + escrow deposit) then a deed mint. Not mainnet.
           </span>
-          <a href={FUJI.faucetUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-amber-100 underline underline-offset-2 shrink-0">
+          <a href={FUJI.faucetUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-warning underline underline-offset-2 shrink-0">
             AVAX faucet <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
 
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white">Listings</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-surface-100">Listings</h1>
             <p className="text-sm text-surface-400">Open a listing to buy. Escrow below is read-only.</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -139,7 +140,7 @@ export default function DashboardPage() {
         </div>
 
         {!isFuji && address && (
-          <p className="text-sm text-amber-400 flex items-center gap-2">
+          <p className="text-sm text-warning flex items-center gap-2">
             <AlertTriangle className="h-4 w-4" />
             Wallet is not on Fuji. Connect again to add chain {FUJI.chainId} ({FUJI.rpcUrl}).
           </p>
@@ -151,13 +152,14 @@ export default function DashboardPage() {
             const sold = isSoldOut(prop, supplies[prop.id] ?? null);
             return (
               <Card key={prop.id} className="overflow-hidden border border-surface-800/80 bg-surface-900/50 h-full">
-                <div className="h-28 flex flex-col justify-end p-4 relative" style={{ background: prop.image }}>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                  <div className="relative z-10">
-                    <Badge className="bg-white/20 text-white mb-2 border-none">{prop.symbol}</Badge>
-                    <h3 className="text-lg font-bold text-white leading-tight">{prop.name}</h3>
-                  </div>
-                </div>
+                <PropertyPhoto
+                  property={prop}
+                  sizes="(min-width: 768px) 45vw, 100vw"
+                  className="flex h-40 flex-col justify-end p-4 sm:h-44"
+                >
+                  <span className="mb-2 inline-block w-fit rounded-full bg-black/40 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur-sm">{prop.symbol}</span>
+                  <h2 className="font-sans text-lg font-semibold text-white leading-tight">{prop.name}</h2>
+                </PropertyPhoto>
                 <CardContent className="p-5 space-y-4">
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
@@ -180,14 +182,22 @@ export default function DashboardPage() {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Link to={`/properties/${prop.id}`} className="flex-1">
-                      <Button variant="outline" className="w-full border-surface-700">Details</Button>
+                    <Link
+                      to={`/properties/${prop.id}`}
+                      className={buttonVariants({ variant: 'outline', className: 'flex-1 border-surface-700' })}
+                      aria-label={`Details for ${prop.name}`}
+                    >
+                      Details
                     </Link>
                     {sold ? (
                       <Button className="flex-1" disabled>Sold out</Button>
                     ) : (
-                      <Link to={`/properties/${prop.id}#buy`} className="flex-1">
-                        <Button className="w-full bg-emerald-500 hover:bg-emerald-600 text-white">Buy</Button>
+                      <Link
+                        to={`/properties/${prop.id}#buy`}
+                        className={buttonVariants({ className: 'flex-1' })}
+                        aria-label={`Buy shares in ${prop.name}`}
+                      >
+                        Buy
                       </Link>
                     )}
                   </div>
@@ -208,7 +218,7 @@ export default function DashboardPage() {
         <Card className="border border-surface-800 bg-surface-900/40">
             <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <CardTitle className="flex items-center gap-2 text-white">
+                <CardTitle className="flex items-center gap-2 text-surface-100">
                   <ShieldCheck className="h-5 w-5 text-privium-400" />
                   Escrow (on-chain)
                 </CardTitle>
@@ -222,12 +232,10 @@ export default function DashboardPage() {
                     Snowtrace <ExternalLink className="h-3.5 w-3.5" />
                   </Button>
                 </a>
-                <Link to={`/ai-assistant?q=${encodeURIComponent('What is locked vs released for Malindi Cove?')}`}>
-                  <Button variant="outline" size="sm" className="border-surface-700">
+                <Link to={`/ai-assistant?q=${encodeURIComponent('What is locked vs released for Malindi Cove?')}`} className={buttonVariants({ variant: 'outline', size: 'sm', className: 'border-surface-700' })}>
                     <Bot className="h-3.5 w-3.5" />
                     Ask assistant
-                  </Button>
-                </Link>
+                  </Link>
                 <Button variant="outline" size="sm" className="border-surface-700" onClick={() => void refreshChain()}>
                   <RefreshCw className="h-3.5 w-3.5" />
                   Refresh
@@ -238,7 +246,7 @@ export default function DashboardPage() {
               <div className="bg-surface-800/40 border border-surface-800 p-4 rounded-xl space-y-4">
                 <div className="flex justify-between items-start">
                   <div>
-                    <h4 className="font-semibold text-white text-sm">{featured?.name ?? 'Escrow'} — milestones</h4>
+                    <h3 className="font-semibold text-surface-100 text-sm">{featured?.name ?? 'Escrow'} — milestones</h3>
                     <p className="text-xs text-surface-400 mt-0.5">
                       Agent approves, guardian can veto during the window, then anyone can release. Each property has its own escrow.
                     </p>
@@ -253,11 +261,11 @@ export default function DashboardPage() {
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
                   <div className="bg-surface-900/50 p-2.5 rounded-lg border border-surface-800">
                     <span className="text-surface-500 text-[10px] uppercase font-semibold">Deposited</span>
-                    <p className="font-bold text-white mt-0.5">${parseFloat(deposited).toLocaleString()}</p>
+                    <p className="font-bold text-surface-100 mt-0.5">${parseFloat(deposited).toLocaleString()}</p>
                   </div>
                   <div className="bg-surface-900/50 p-2.5 rounded-lg border border-surface-800">
                     <span className="text-surface-500 text-[10px] uppercase font-semibold">Released</span>
-                    <p className="font-bold text-emerald-400 mt-0.5">${parseFloat(released).toLocaleString()}</p>
+                    <p className="font-bold text-success mt-0.5">${parseFloat(released).toLocaleString()}</p>
                   </div>
                   <div className="bg-surface-900/50 p-2.5 rounded-lg border border-surface-800">
                     <span className="text-surface-500 text-[10px] uppercase font-semibold">Remaining / fees</span>
@@ -285,8 +293,8 @@ export default function DashboardPage() {
         <Card className="border border-surface-800 bg-surface-950">
           <CardHeader className="flex flex-row items-center justify-between border-b border-surface-800 px-6 py-4">
             <div>
-              <CardTitle className="text-white text-base font-bold flex items-center gap-2 font-mono">
-                <span className="h-2 w-2 bg-emerald-500 rounded-full animate-ping" />
+              <CardTitle className="text-surface-100 text-base font-bold flex items-center gap-2 font-mono">
+                <span className="h-2 w-2 bg-success rounded-full animate-ping" />
                 auditor_agent.log
               </CardTitle>
               <CardDescription className="text-surface-500 text-xs">
@@ -304,7 +312,7 @@ export default function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent className="p-0 font-mono text-xs text-surface-300">
-            <div className="bg-[#0b0f19] p-5 h-64 overflow-y-auto space-y-3">
+            <div className="bg-surface-950 p-5 h-64 overflow-y-auto space-y-3">
               {agentLogs.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-surface-600 space-y-1.5">
                   <FileText className="h-8 w-8 text-surface-700" />
@@ -321,10 +329,10 @@ export default function DashboardPage() {
                         <Badge className={`text-[9px] px-1.5 border-none ${isErr ? 'bg-danger/20 text-danger' : isSucc ? 'bg-success/20 text-success' : 'bg-surface-800 text-surface-400'}`}>
                           {log.type}
                         </Badge>
-                        <span className={isErr ? 'text-red-400' : isSucc ? 'text-green-400' : 'text-surface-100'}>{log.message}</span>
+                        <span className={isErr ? 'text-danger' : isSucc ? 'text-success' : 'text-surface-100'}>{log.message}</span>
                       </div>
                       {log.details?.tx_hash && (
-                        <a href={txExplorerUrl(log.details.tx_hash)} target="_blank" rel="noreferrer" className="text-[10px] text-emerald-400 font-mono underline">
+                        <a href={txExplorerUrl(log.details.tx_hash)} target="_blank" rel="noreferrer" className="text-[10px] text-success font-mono underline">
                           {log.details.tx_hash}
                         </a>
                       )}

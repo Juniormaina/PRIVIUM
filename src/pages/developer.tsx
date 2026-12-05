@@ -108,12 +108,12 @@ export default function DeveloperWorkspacePage() {
   }
 
   return (
-    <AppShell title="Developer workspace">
+    <AppShell>
       <CreateOrgDialog />
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-white">{currentOrganization?.name ?? 'Developer workspace'}</h1>
+            <h1 className="text-2xl font-semibold text-surface-100">{currentOrganization?.name ?? 'Developer workspace'}</h1>
             <p className="mt-1 text-sm text-surface-400">
               Escrow releases from your BlockAcre projects flow into treasury here. Pay contractors from what has
               been released, not from what has been promised.
@@ -309,7 +309,7 @@ function Stat({ label, value, hint, accent }: { label: string; value: string; hi
     <Card className={accent ? 'border-privium-500/40' : undefined}>
       <CardContent className="pt-5">
         <p className="text-xs uppercase tracking-wide text-surface-500">{label}</p>
-        <p className={`mt-1 text-2xl font-semibold ${accent ? 'text-privium-300' : 'text-white'}`}>{value}</p>
+        <p className={`mt-1 text-2xl font-semibold ${accent ? 'text-privium-300' : 'text-surface-100'}`}>{value}</p>
         <p className="mt-1 text-xs text-surface-500">{hint}</p>
       </CardContent>
     </Card>

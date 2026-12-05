@@ -6,5 +6,6 @@ require('@nomicfoundation/hardhat-chai-matchers');
 module.exports = {
   solidity: '0.8.20',
   paths: { sources: './test/.no-sources', tests: './test' },
-  networks: { hardhat: { hardfork: 'cancun' } },
+  // chainId 43113 lets `npm run chain` stand in for Fuji (deploy.py / the agent use FUJI_RPC_URL).
+  networks: { hardhat: { hardfork: 'cancun', chainId: 43113 } },
 };

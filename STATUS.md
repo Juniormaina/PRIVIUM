@@ -1,7 +1,7 @@
 # Status
 
 **Product:** BlockAcre (customer-facing) on a PRIVIUM platform shell  
-**Date:** 4 December 2026  
+**Date:** 5 December 2026  
 **Environment:** Avalanche Fuji C-Chain + local simulation  
 **Verdict:** Two linked products: BlockAcre for investors, PRIVIUM as the developer workspace fed by escrow releases. Mint/escrow still wait on a live Fuji deploy, edge secrets and the new migration.
 
@@ -48,7 +48,7 @@ Legend: **Done** = works as claimed · **Demo** = scripted / mocked · **Partial
 
 | Area | Status | Notes |
 |---|---|---|
-| Escrow contract | Done (v2) | One per property, on-chain milestone schedule, agent approves, guardian veto window + pause, anyone finalizes. 97% developer / 3% fee. 11 Hardhat tests. |
+| Escrow contract | Done (v2) | One per property, on-chain milestone schedule, agent approves, guardian veto window + pause, anyone finalizes. 97% developer / 3% fee. 14 Hardhat tests. |
 | On-chain deploy | Demo | Placeholders until `deploy.py` runs with a funded key. |
 | Python RAG auditor | Partial | `--property` picks the escrow; approves the next open milestone only if the report certifies that milestone; `--finalize` releases after the window. Verified end to end on a local 43113 chain. |
 | Milestone timeline | Done | Hub, property page and developer workspace show per-milestone status and the guardian countdown. |
@@ -68,6 +68,18 @@ Legend: **Done** = works as claimed · **Demo** = scripted / mocked · **Partial
 | Area | Status | Notes |
 |---|---|---|
 | Developer workspace | Done | `/developer`: link project, sync verified releases, escrow receipts, available-to-pay. Needs the 20261203 migration. |
+
+### Design, accessibility, docs
+
+| Area | Status | Notes |
+|---|---|---|
+| Visual design | Done | Warm "Swahili coast" palette, light + dark (light mode was unreadable before), Fraunces headings. See `docs/DESIGN_SYSTEM.md`. |
+| Property photos | Done | Illustrative Unsplash coastal photos with credits and gradient fallback. Not photos of the actual sites. |
+| Accessibility | Done | axe-core: 0 WCAG 2.1 AA violations on 14 routes, both themes, mobile + desktop. Skip link, landmarks, focus-trapped mobile menu, labelled controls. |
+| Responsiveness | Done | No horizontal overflow at 320 / 375 / 768 / 1024 / 1440 px. |
+| Documentation | Done | `docs/`: architecture, blueprints, local development, deployment, configuration, commands, design system. |
+| Base schema migration | Missing | PRIVIUM core tables exist only in the hosted project; dump a baseline before standing up a new environment. |
+| Share price vs valuation | Open question | Mint gives 1 share per mUSDC and the UI now says so, but `valuation / totalFractions` implies $10 per share. Decide the intended price and align `totalFractions` or the mint ratio. |
 | Contractor payroll, team, admin | Done | `/developer/payroll`, `/developer/team`, `/developer/admin` (existing PRIVIUM pages). |
 | Settings | Partial | Profile / Fuji network / notifications / security / appearance. Org tab removed from investor settings. |
 | Notifications | Done | Still org-typed under the hood. |

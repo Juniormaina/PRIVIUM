@@ -34,17 +34,17 @@ export default function ForgotPasswordPage() {
 
   return (
     <GuestRoute>
-      <div className="relative flex min-h-screen items-center justify-center bg-surface-950 px-4 py-12">
+      <main id="main" className="relative flex min-h-screen overflow-hidden items-center justify-center bg-surface-950 px-4 py-12">
         {/* Background gradient */}
         <div className="absolute -top-40 right-0 h-[500px] w-[500px] rounded-full bg-blockacre-500/10 blur-3xl" />
-        <div className="absolute -bottom-40 left-0 h-[500px] w-[500px] rounded-full bg-emerald-500/5 blur-3xl" />
+        <div className="absolute -bottom-40 left-0 h-[500px] w-[500px] rounded-full bg-ocean-500/10 blur-3xl" />
 
         <div className="relative w-full max-w-md">
           <div className="mb-8 text-center">
             <div className="inline-flex items-center justify-center mb-4">
               <Building2 className="h-14 w-14 text-blockacre-500" />
             </div>
-            <h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100">BlockAcre</h1>
+            <h1 className="text-2xl font-bold text-surface-100">BlockAcre</h1>
             <p className="mt-1 text-sm text-surface-500">
               Agentic Fractional Real Estate
             </p>
@@ -123,11 +123,11 @@ export default function ForgotPasswordPage() {
             </CardContent>
           </Card>
 
-          <p className="mt-6 text-center text-xs text-surface-500 dark:text-surface-400">
+          <p className="mt-6 text-center text-xs text-surface-400">
             Secured by end-to-end encryption &middot; SOC 2 compliant
           </p>
         </div>
-      </div>
+      </main>
     </GuestRoute>
   );
 }

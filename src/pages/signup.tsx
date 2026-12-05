@@ -79,17 +79,17 @@ export default function SignupPage() {
 
   return (
     <GuestRoute>
-      <div className="relative flex min-h-screen items-center justify-center bg-surface-950 px-4 py-12">
+      <main id="main" className="relative flex min-h-screen overflow-hidden items-center justify-center bg-surface-950 px-4 py-12">
         {/* Background gradient */}
         <div className="absolute -top-40 right-0 h-[500px] w-[500px] rounded-full bg-blockacre-500/10 blur-3xl" />
-        <div className="absolute -bottom-40 left-0 h-[500px] w-[500px] rounded-full bg-emerald-500/5 blur-3xl" />
+        <div className="absolute -bottom-40 left-0 h-[500px] w-[500px] rounded-full bg-ocean-500/10 blur-3xl" />
 
         <div className="relative w-full max-w-md">
           <div className="mb-8 text-center">
             <div className="inline-flex items-center justify-center mb-4">
               <Building2 className="h-14 w-14 text-blockacre-500" />
             </div>
-            <h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100">Create your account</h1>
+            <h1 className="text-2xl font-bold text-surface-100">Create your account</h1>
             <p className="mt-1 text-sm text-surface-500">
               Join the agentic real estate platform
             </p>
@@ -110,10 +110,10 @@ export default function SignupPage() {
 
               <div className="relative my-6">
                 <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                  <span className="w-full border-t border-surface-200 dark:border-surface-700" />
+                  <span className="w-full border-t border-surface-700" />
                 </div>
                 <div className="relative flex justify-center">
-                  <span className="bg-card px-3 text-xs font-medium text-surface-500 dark:text-surface-400">
+                  <span className="bg-card px-3 text-xs font-medium text-surface-400">
                     or email
                   </span>
                 </div>
@@ -171,10 +171,10 @@ export default function SignupPage() {
 
               <div className="relative my-6">
                 <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                  <span className="w-full border-t border-surface-200 dark:border-surface-700" />
+                  <span className="w-full border-t border-surface-700" />
                 </div>
                 <div className="relative flex justify-center">
-                  <span className="bg-card px-3 text-xs font-medium text-surface-500 dark:text-surface-400">
+                  <span className="bg-card px-3 text-xs font-medium text-surface-400">
                     or continue with
                   </span>
                 </div>
@@ -219,7 +219,7 @@ export default function SignupPage() {
                   </span>
                 ) : (
                   <span className="flex items-center justify-center gap-2">
-                    <SiGithub className="h-5 w-5" />
+                    <SiGithub className="h-5 w-5" aria-hidden="true" />
                     GitHub
                   </span>
                 )}
@@ -236,11 +236,11 @@ export default function SignupPage() {
             </CardContent>
           </Card>
 
-          <p className="mt-6 text-center text-xs text-surface-500 dark:text-surface-400">
+          <p className="mt-6 text-center text-xs text-surface-400">
             By creating an account, you agree to our Terms of Service and Privacy Policy
           </p>
         </div>
-      </div>
+      </main>
     </GuestRoute>
   );
 }

@@ -33,6 +33,20 @@ const SUGGESTIONS = [
 
 const FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL || 'https://mfxkgqrwwyvpdjvdtuwj.supabase.co'}/functions/v1/ai-assistant`;
 
+
+/** Render **bold** spans from the assistant's light markdown, safely (no HTML). */
+function renderInline(text: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={i} className="font-semibold">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      part
+    ),
+  );
+}
+
 function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === 'user';
 
@@ -47,7 +61,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
       >
         {isUser ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
       </div>
-      <div className="max-w-[80%]">
+      <div className="max-w-[88%] sm:max-w-[80%]">
         <div
           className={`rounded-2xl px-4 py-3 ${
             isUser
@@ -56,7 +70,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
           }`}
         >
           <p className="whitespace-pre-wrap text-sm leading-relaxed">
-            {message.content}
+            {renderInline(message.content)}
           </p>
         </div>
       </div>
@@ -191,7 +205,7 @@ export default function AIAssistantPage() {
   };
 
   return (
-    <AppShell title="Escrow help">
+    <AppShell>
     <div className="flex h-[calc(100vh-8rem)] flex-col">
       <div className="flex items-center gap-3 border-b border-surface-800 px-6 py-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-privium-500/10 text-privium-400">
@@ -205,7 +219,7 @@ export default function AIAssistantPage() {
           {error && (
             <button
               onClick={handleRetry}
-              className="flex items-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-400 transition-colors hover:bg-red-500/20"
+              className="flex items-center gap-1.5 rounded-lg border border-danger/20 bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20"
             >
               <AlertCircle className="h-3.5 w-3.5" />
               Retry
@@ -214,7 +228,7 @@ export default function AIAssistantPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 py-6">
+      <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6" role="log" aria-live="polite" aria-label="Conversation" tabIndex={0}>
         <div className="mx-auto max-w-3xl space-y-6">
           {messages.map((msg, i) => (
             <MessageBubble key={i} message={msg} />
@@ -270,7 +284,7 @@ export default function AIAssistantPage() {
               <Send className="h-4 w-4" />
             </Button>
           </div>
-          <p className="mt-1.5 text-[10px] text-surface-600">
+          <p className="mt-1.5 text-[11px] text-surface-500">
             Explanations only. Milestone releases are signed by the auditor agent on Fuji, not this chat.
           </p>
         </div>
