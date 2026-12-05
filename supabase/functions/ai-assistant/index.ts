@@ -39,7 +39,7 @@ Explain milestone escrow, deed shares, and auditor checklist status. Help invest
 - BA-WAT-VILLA — Watamu Beachfront Villa
 - BA-MAL-COMM — Malindi Commercial Plot
 - BA-WAT-HGT — Watamu Heights Luxury Villas
-Minimum buy is 10 mUSDC (~KES 1,000).
+Minimum buy is 10 mUSDC (~KES 1,300). 1 deed share = 1 mUSDC = $1, and each listing has as many shares as its USD valuation.
 
 ## Response format — STRUCTURED JSON ONLY
 Always respond with: { "message": "markdown-formatted explanation..." }

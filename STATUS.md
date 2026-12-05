@@ -79,7 +79,7 @@ Legend: **Done** = works as claimed · **Demo** = scripted / mocked · **Partial
 | Responsiveness | Done | No horizontal overflow at 320 / 375 / 768 / 1024 / 1440 px. |
 | Documentation | Done | `docs/`: architecture, blueprints, local development, deployment, configuration, commands, design system. |
 | Base schema migration | Missing | PRIVIUM core tables exist only in the hosted project; dump a baseline before standing up a new environment. |
-| Share price vs valuation | Open question | Mint gives 1 share per mUSDC and the UI now says so, but `valuation / totalFractions` implies $10 per share. Decide the intended price and align `totalFractions` or the mint ratio. |
+| Share price vs valuation | Done | `totalFractions` now equals the USD valuation, so 1 share = 1 mUSDC = $1 everywhere. Listing prices, milestone budgets and the KES rate (130) are benchmarked to Dec 2026 market data in [docs/PRICING.md](docs/PRICING.md). |
 | Contractor payroll, team, admin | Done | `/developer/payroll`, `/developer/team`, `/developer/admin` (existing PRIVIUM pages). |
 | Settings | Partial | Profile / Fuji network / notifications / security / appearance. Org tab removed from investor settings. |
 | Notifications | Done | Still org-typed under the hood. |

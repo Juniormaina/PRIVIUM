@@ -4,7 +4,7 @@
 
 | App | Who it's for | What it does |
 |---|---|---|
-| **BlockAcre** | Investors (local and diaspora) | Buy deed shares in Malindi and Watamu listings from ~KES 1,000 (min 10 mUSDC on Fuji). Shares mint to your wallet after your escrow deposit is verified on-chain. |
+| **BlockAcre** | Investors (local and diaspora) | Buy deed shares in Malindi and Watamu listings from ~KES 1,300 (min 10 mUSDC on Fuji). Shares mint to your wallet after your escrow deposit is verified on-chain. |
 | **PRIVIUM** | Property developers | Link a property's escrow, watch milestones, sync each verified release into the company treasury and pay contractors through payroll. |
 
 Both apps run from one React codebase, one Supabase project and one set of contracts on **Avalanche Fuji C-Chain (testnet, chain 43113)**.
@@ -87,6 +87,7 @@ Full guides:
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Every environment variable and secret, where it is read |
 | [docs/COMMANDS.md](docs/COMMANDS.md) | All npm, Python, Supabase and git commands in one place |
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Colour tokens, typography, photos, accessibility and responsive rules |
+| [docs/PRICING.md](docs/PRICING.md) | Listing valuations, milestone budgets, KES rate and the market data behind them |
 | [STATUS.md](STATUS.md) · [ROADMAP.md](ROADMAP.md) | What works today and what's next |
 
 ---

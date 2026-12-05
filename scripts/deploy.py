@@ -207,10 +207,10 @@ def main():
     txs["MockUSDC"] = {"txHash": usdc_tx, "block": usdc_block, "address": usdc_address}
 
     deeds = [
-        ("OnChainDeedLog_MalindiCove", "Malindi Cove Deed", "BA-MAL-COVE", "Malindi, Kilifi County", 150000, 14, "ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u"),
-        ("OnChainDeedLog_WatamuVilla", "Watamu Villa Deed", "BA-WAT-VILLA", "Watamu, Kilifi County", 350000, 16, "ipfs://QmWatamuVillaDeedHash0000000000000000000001"),
-        ("OnChainDeedLog_MalindiComm", "Malindi Commercial Deed", "BA-MAL-COMM", "Malindi CBD, Kilifi County", 200000, 12, "ipfs://QmMalindiCommDeedHash0000000000000000000001"),
-        ("OnChainDeedLog_WatamuHeights", "Watamu Heights Deed", "BA-WAT-HGT", "Watamu, Kilifi County", 250000, 16, "ipfs://QmY4b2vP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5a"),
+        ("OnChainDeedLog_MalindiCove", "Malindi Cove Deed", "BA-MAL-COVE", "Malindi, Kilifi County", 920000, 7, "ipfs://QmT8rQvP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5u"),
+        ("OnChainDeedLog_WatamuVilla", "Watamu Villa Deed", "BA-WAT-VILLA", "Watamu, Kilifi County", 800000, 8, "ipfs://QmWatamuVillaDeedHash0000000000000000000001"),
+        ("OnChainDeedLog_MalindiComm", "Malindi Commercial Deed", "BA-MAL-COMM", "Malindi CBD, Kilifi County", 290000, 0, "ipfs://QmMalindiCommDeedHash0000000000000000000001"),
+        ("OnChainDeedLog_WatamuHeights", "Watamu Heights Deed", "BA-WAT-HGT", "Watamu, Kilifi County", 1380000, 8, "ipfs://QmY4b2vP2W1vJsd3R1a8c88f7c8u3d6b9a1z9y8x7w6v5a"),
     ]
 
     for key, name, symbol, location, value, yield_pct, deed_hash in deeds:

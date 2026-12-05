@@ -310,6 +310,6 @@ fee = amount × 300 / 10_000        (PLATFORM_FEE_BPS = 300, integer division)
 net = amount − fee                  → developer
 ```
 
-Example: a 50,000 mUSDC milestone releases 48,500 to the developer and 1,500 to the fee recipient.
+Example: the 150,000 mUSDC Malindi Cove foundation milestone releases 145,500 to the developer and 4,500 to the fee recipient.
 
-Buy quote (display only): `shares = deposit` (1 mUSDC = 1 share), `KES ≈ deposit × VITE_KES_PER_USD` (default 129).
+Buy quote (display only): `shares = deposit` (1 mUSDC = 1 share), `KES ≈ deposit × VITE_KES_PER_USD` (default 130).

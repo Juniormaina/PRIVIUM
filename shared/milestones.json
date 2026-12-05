@@ -1,5 +1,5 @@
 {
-  "_note": "Single source for each property's on-chain milestone schedule. deploy.py calls addMilestone() in this order; the app and auditor agent read the same file. Amounts are in USDC (6 decimals on-chain). totalFractions is the share cap the edge function enforces at mint (keep in sync with src/lib/properties.ts).",
+  "_note": "Single source for each property's on-chain milestone schedule. deploy.py calls addMilestone() in this order; the app and auditor agent read the same file. Amounts are in USDC (6 decimals on-chain). totalFractions is the share cap (equal to the USD valuation, so 1 share = 1 mUSDC = $1) the edge function enforces at mint (keep in sync with src/lib/properties.ts).",
   "malindi": {
     "deedKey": "OnChainDeedLog_MalindiCove",
     "escrowKey": "AgenticMilestoneEscrow_MalindiCove",
@@ -7,20 +7,20 @@
       {
         "id": "m1",
         "title": "Foundation and structural groundwork",
-        "amountUsdc": 15000
+        "amountUsdc": 150000
       },
       {
         "id": "m2",
         "title": "Superstructure and roofing",
-        "amountUsdc": 25000
+        "amountUsdc": 340000
       },
       {
         "id": "m3",
         "title": "Fit-out and handover",
-        "amountUsdc": 20000
+        "amountUsdc": 270000
       }
     ],
-    "totalFractions": 15000
+    "totalFractions": 920000
   },
   "watamu_villa": {
     "deedKey": "OnChainDeedLog_WatamuVilla",
@@ -29,20 +29,20 @@
       {
         "id": "m1",
         "title": "Site clearance and piling",
-        "amountUsdc": 20000
+        "amountUsdc": 60000
       },
       {
         "id": "m2",
         "title": "Villa shell",
-        "amountUsdc": 40000
+        "amountUsdc": 160000
       },
       {
         "id": "m3",
         "title": "Finishes and landscaping",
-        "amountUsdc": 30000
+        "amountUsdc": 120000
       }
     ],
-    "totalFractions": 35000
+    "totalFractions": 800000
   },
   "malindi_comm": {
     "deedKey": "OnChainDeedLog_MalindiComm",
@@ -51,15 +51,15 @@
       {
         "id": "m1",
         "title": "Boundary survey and title deposit",
-        "amountUsdc": 10000
+        "amountUsdc": 30000
       },
       {
         "id": "m2",
         "title": "Services and access",
-        "amountUsdc": 15000
+        "amountUsdc": 25000
       }
     ],
-    "totalFractions": 20000
+    "totalFractions": 290000
   },
   "watamu": {
     "deedKey": "OnChainDeedLog_WatamuHeights",
@@ -68,19 +68,19 @@
       {
         "id": "m1",
         "title": "Foundation slab",
-        "amountUsdc": 18000
+        "amountUsdc": 170000
       },
       {
         "id": "m2",
         "title": "Structure and envelope",
-        "amountUsdc": 32000
+        "amountUsdc": 360000
       },
       {
         "id": "m3",
         "title": "Interior and common areas",
-        "amountUsdc": 25000
+        "amountUsdc": 300000
       }
     ],
-    "totalFractions": 25000
+    "totalFractions": 1380000
   }
 }
