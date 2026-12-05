@@ -2,7 +2,7 @@
 
 **Product decision:** BlockAcre is the customer-facing product. PRIVIUM is the unused org-finance platform underneath — keep the code, stop exposing it as the investor app.
 
-**North star:** A diaspora investor can buy a fraction of a Kilifi coastal property from KES 1,000, see the deed in their wallet, and know construction funds move only when a milestone is actually verified.
+**North star:** A diaspora investor can buy a fraction of a Kilifi coastal property from KES 1,300, see the deed in their wallet, and know construction funds move only when a milestone is actually verified.
 
 See [STATUS.md](./STATUS.md) for what is true today.
 

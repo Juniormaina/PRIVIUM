@@ -40,6 +40,11 @@ export interface Property {
   symbol: string;
   location: string;
   developer: string;
+  /**
+   * Indicative market value in USD (rounded), at about KES 130/USD.
+   * Benchmarked against Dec 2026 Malindi and Watamu asking prices and 2026 Kenyan build costs:
+   * see docs/PRICING.md. totalFractions equals this value, so 1 share = 1 mUSDC = $1.
+   */
   valuation: number;
   totalFractions: number;
   /** mUSDC per deed share. Must match the mint: 1 mUSDC deposited = 1 share. */
@@ -61,8 +66,8 @@ export const PROPERTY_DATA: Record<string, Property> = {
     symbol: 'BA-MAL-COVE',
     location: 'Malindi, Kilifi County',
     developer: 'Malindi Coastal Developers Ltd.',
-    valuation: 150000,
-    totalFractions: 15000,
+    valuation: 920000,
+    totalFractions: 920000,
     pricePerFraction: 1,
     address: addresses.OnChainDeedLog_MalindiCove,
     minUsdc: 10,
@@ -89,8 +94,8 @@ export const PROPERTY_DATA: Record<string, Property> = {
     symbol: 'BA-WAT-VILLA',
     location: 'Watamu, Kilifi County',
     developer: 'Watamu Shoreline Partners',
-    valuation: 350000,
-    totalFractions: 35000,
+    valuation: 800000,
+    totalFractions: 800000,
     pricePerFraction: 1,
     address: addresses.OnChainDeedLog_WatamuVilla,
     minUsdc: 10,
@@ -111,8 +116,8 @@ export const PROPERTY_DATA: Record<string, Property> = {
     symbol: 'BA-MAL-COMM',
     location: 'Malindi CBD, Kilifi County',
     developer: 'Kilifi Plot Holdings',
-    valuation: 200000,
-    totalFractions: 20000,
+    valuation: 290000,
+    totalFractions: 290000,
     pricePerFraction: 1,
     address: addresses.OnChainDeedLog_MalindiComm,
     minUsdc: 10,
@@ -133,8 +138,8 @@ export const PROPERTY_DATA: Record<string, Property> = {
     symbol: 'BA-WAT-HGT',
     location: 'Watamu, Kilifi County',
     developer: 'Heights Watamu Ltd.',
-    valuation: 250000,
-    totalFractions: 25000,
+    valuation: 1380000,
+    totalFractions: 1380000,
     pricePerFraction: 1,
     address: addresses.OnChainDeedLog_WatamuHeights,
     minUsdc: 10,

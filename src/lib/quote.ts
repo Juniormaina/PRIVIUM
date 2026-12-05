@@ -2,9 +2,9 @@ import type { Property } from './properties';
 
 /**
  * Indicative KES/USD rate for display only. Testnet settles in mUSDC; nothing is converted.
- * Override with VITE_KES_PER_USD when you want the UI to track a current rate.
+ * Default tracks the CBK/KRA rate of about 130 (Dec 2026). Override with VITE_KES_PER_USD when you want the UI to track a current rate.
  */
-export const KES_PER_USD = Number(import.meta.env.VITE_KES_PER_USD) || 129;
+export const KES_PER_USD = Number(import.meta.env.VITE_KES_PER_USD) || 130;
 
 /** Fee the platform takes from each milestone release to the developer. Investors do not pay it. */
 export const RELEASE_FEE_BPS = 300;

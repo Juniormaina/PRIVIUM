@@ -85,7 +85,7 @@ export default function LandingPage() {
             </h1>
 
             <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-surface-400 sm:text-lg lg:mx-0">
-              Buy land and houses in Malindi and Watamu from about KES 1,000 (min 10 mUSDC on Fuji). Deed shares mint to your wallet.
+              Buy land and houses in Malindi and Watamu from about KES 1,300 (min 10 mUSDC on Fuji). Deed shares mint to your wallet.
               Construction money stays in escrow until an auditor verifies each milestone and a human guardian lets it through.
             </p>
 
@@ -173,8 +173,8 @@ export default function LandingPage() {
                 icon: Wallet,
               },
               {
-                title: 'From KES 1,000',
-                description: 'Minimum ticket is 10 mUSDC on Fuji (~KES 1,000). No advertised APY — there is no rental distribution product yet.',
+                title: 'From KES 1,300',
+                description: 'Minimum ticket is 10 mUSDC on Fuji (~KES 1,300). No advertised APY — there is no rental distribution product yet.',
                 icon: Sparkles,
               },
               {

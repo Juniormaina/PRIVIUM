@@ -11,7 +11,7 @@ Read by Vite when you run `npm run dev` or `npm run build`. They end up in the p
 | `VITE_SUPABASE_URL` | empty | `src/lib/supabase.ts` | Supabase project URL. Empty = local wallet fallback session only |
 | `VITE_SUPABASE_ANON_KEY` | empty | `src/lib/supabase.ts` | Public anon key (RLS protects data) |
 | `VITE_FUJI_RPC_URL` | public Fuji RPC | `src/lib/fuji.ts` | Read-only chain calls; set to `http://127.0.0.1:8545` for `npm run chain`. Wallet transactions always go through the wallet |
-| `VITE_KES_PER_USD` | `129` | `src/lib/quote.ts` | Display-only KES estimate in the buy quote |
+| `VITE_KES_PER_USD` | `130` | `src/lib/quote.ts` | Display-only KES estimate in the buy quote |
 | `VITE_REQUIRE_KYC` | `false` | `src/lib/quote.ts` | Show the verification step and block buys until verified. Set together with the edge `REQUIRE_KYC` |
 
 ## Scripts (`deploy.py`, `auditor_agent.py`)
